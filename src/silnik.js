@@ -6,6 +6,7 @@ const NMAX = 90000, KUL = 1500, FOV = 45 * Math.PI / 180;
 const POZIOMY = [[2, 90000], [1.6, 70000], [1.25, 50000], [1, 34000], [.75, 20000]];
 // ekspozycja poszczególnych epok
 const EKSP = [.40, .7, .17, 1, 1, .26, .42, .6, .34, .75, .24, .014, 1, .9, .6, .34, .75, .6, .6, .5, .4, .8, .55, .85, .9, .55, .75, .75, .6, .30, .45, .5];
+const KULKOWE = [2, 3, 4, 12, 13, 16, 21, 22, 24, 26, 27];
 const cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const gl_ = (x, a, b) => { const y = cl((x - a) / (b - a), 0, 1); return y * y * (3 - 2 * y); };
 const mx = (a, b, t) => a + (b - a) * t;
@@ -42,13 +43,9 @@ export class Silnik {
     const g = this.gl = this.cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!this.zrzut });
     if (!g) return false;
     this.hdr = !!g.getExtension('EXT_color_buffer_float') || !!g.getExtension('EXT_color_buffer_half_float');
-    const pr = (v, f) => {
-      const p = g.createProgram(), sh = [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]].map(([t, s]) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; });
-      g.linkProgram(p);
-      if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error('Shader: ' + (g.getProgramInfoLog(p) || '') + sh.map(x => g.getShaderInfoLog(x)).join('\n'));
-      const u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(p, i); u[a.name] = g.getUniformLocation(p, a.name); } return { p, u };
-    };
-    this.pr = { pkt: pr(S.PUNKTY_VS, S.PUNKTY_FS), kul: pr(S.KULKI_VS, S.KULKI_FS), tlo: pr(S.PELNY_VS, S.TLO_FS), sf: pr(S.KULA_VS, S.KULA_FS), ter: pr(S.TEREN_VS, S.TEREN_FS), roz: pr(S.PELNY_VS, S.ROZM_FS), kon: pr(S.PELNY_VS, S.KONIEC_FS) };
+    this.rown = g.getExtension('KHR_parallel_shader_compile'); this.pary = new Map();
+    const pr = (v, f) => this.skoncz(this.zacznij(v, f));
+    this.pr = { tlo: pr(S.PELNY_VS, S.TLO_FS), sf: pr(S.KULA_VS, S.KULA_FS), ter: pr(S.TEREN_VS, S.TEREN_FS), roz: pr(S.PELNY_VS, S.ROZM_FS), kon: pr(S.PELNY_VS, S.KONIEC_FS) };
     const buf = (d, t = g.ARRAY_BUFFER) => { const b = g.createBuffer(); g.bindBuffer(t, b); g.bufferData(t, d, g.STATIC_DRAW); return b; };
     this.vP = g.createVertexArray(); g.bindVertexArray(this.vP); buf(this.zia ||= ziarna(NMAX)); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 4, g.FLOAT, false, 32, 0); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 4, g.FLOAT, false, 32, 16);
     this.vQ = g.createVertexArray(); g.bindVertexArray(this.vQ); buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
@@ -58,6 +55,20 @@ export class Silnik {
       const t = this.tex[n] = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
       const im = new Image(); im.onerror = ok; im.onload = () => { if (this.gl !== g) return ok(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); ok(); }; im.src = src;
     }))); this.W = 0; return true;
+  }
+  // Kompilacja w dwóch krokach: zacznij() nie blokuje, skoncz() czeka na wynik i sprawdza błędy.
+  zacznij(v, f) { const g = this.gl, p = g.createProgram(), sh = [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]].map(([t, s]) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; }); g.linkProgram(p); return { p, sh }; }
+  skoncz(o) {
+    if (o.u) return o; const g = this.gl, { p, sh } = o;
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error('Shader: ' + (g.getProgramInfoLog(p) || '') + sh.map(x => g.getShaderInfoLog(x)).join(' '));
+    o.u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(p, i); o.u[a.name] = g.getUniformLocation(p, a.name); } sh.forEach(x => g.deleteShader(x)); return o;
+  }
+  para(a, b) { // programy dla przejścia między dwiema epokami
+    const k = a + '-' + b; let o = this.pary.get(k); if (!o) { o = { pkt: this.zacznij(S.PUNKTY_VS(a, b), S.PUNKTY_FS), kul: KULKOWE.includes(a) || KULKOWE.includes(b) ? this.zacznij(S.KULKI_VS(a, b), S.KULKI_FS) : null }; this.pary.set(k, o); } return o;
+  }
+  naZapas(a, b, n) { // sąsiednie przejścia kompilują się w tle, po jednym, zanim będą potrzebne
+    if (this.tPokaz < (this.zapas || 0)) return; this.zapas = this.tPokaz + .25;
+    for (const [x, y] of [[b, Math.min(n, b + 1)], [a - 1, a], [b + 1, b + 2]]) { if (x < 0 || y > n || x > n) continue; const p = EPOKI[x].nr, q = EPOKI[y].nr, o = this.pary.get(p + '-' + q); if (!o) { this.para(p, q); return; } if (this.rown && !o.pkt.u && !this.gl.getProgramParameter(o.pkt.p, this.rown.COMPLETION_STATUS_KHR)) return; }
   }
   cel(w, h, gleb) {
     const g = this.gl, t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t);
@@ -135,11 +146,14 @@ export class Silnik {
       const d = Math.hypot(...o.p.map((v, i) => v - this.oko[i])), pxr = o.r * px / Math.max(.15, d - o.r * .9); g.depthMask(o.w > .6); on(pr.sf, { uVP: this.VP, uP: o.p, uE: this.oko, uR: o.r, uH: o.rodz === 1 ? 2.9 : o.rodz === 0 ? 1.22 : 1.06, uR3: this.pr3, uU3: this.gr3, uSl: o.sl || sl, uKol: o.kol, uT: T, uW: o.w, uLod: Math.max(0, Math.log2(2048 / (6.283 * pxr)) - .3), uRodz: o.rodz, uZm: o.zm || [0, 0, 0, 0], uLad: o.lad || [0, 0, 0], uNoc: o.noc || 0, uPyl: o.pyl || 0, tZ: 0, tL: 1, tN: 2 }); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     }
     const wsp = { uVP: this.VP, uV: this.V, uT: T, uId: [na, nb], uObr: this.obr, uPrz: this.przem >= 0 ? this.przem : eb.prz, uK: [f, f - 1], uS: [this.suw[a], this.suw[b]], uQ: [this.q[a], this.q[b]], uM: m, uAmp: P.amp, uFr: P.czest, uNf: P.nak, uEks: P.eks, uDrg: P.drg, uImp: this.impuls, uFaza: this.faza, uJas: P.jas };
-    const maB = i => [2, 3, 4, 12, 13, 16, 21, 22, 24, 26, 27].includes(i); if ((m < 1 && maB(na)) || (m > 0 && maB(nb))) { g.depthMask(true); on(pr.kul, { ...wsp, uR3: this.pr3, uU3: this.gr3, uZ: this.zz }); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, KUL); }
-    const N = Math.round(POZIOMY[this.poziom][1] * P.gest); this.nCz = N; g.depthMask(false); g.blendFunc(g.ONE, g.ONE); g.bindVertexArray(this.vP); on(pr.pkt, { ...wsp, uPx: px, uJas: P.jas * mx(EKSP[na], EKSP[nb], m) * Math.pow(62000 / Math.max(3000, N), .6) }); g.drawArrays(g.POINTS, 0, N);
+    const maB = i => KULKOWE.includes(i); let pa = this.para(na, nb);
+    try { this.skoncz(pa.pkt); if (pa.kul) this.skoncz(pa.kul); } catch (e) { if (!pa.zly) { pa.zly = 1; console.error(e.message.slice(0, 300)); } pa = null; }
+    if (pa && pa.kul && ((m < 1 && maB(na)) || (m > 0 && maB(nb)))) { g.depthMask(true); on(pa.kul, { ...wsp, uR3: this.pr3, uU3: this.gr3, uZ: this.zz }); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, KUL); }
+    const N = Math.round(POZIOMY[this.poziom][1] * P.gest); this.nCz = N; g.depthMask(false); g.blendFunc(g.ONE, g.ONE); g.bindVertexArray(this.vP); if (pa) { on(pa.pkt, { ...wsp, uPx: px, uJas: P.jas * mx(EKSP[na], EKSP[nb], m) * Math.pow(62000 / Math.max(3000, N), .6) }); g.drawArrays(g.POINTS, 0, N); }
     g.disable(g.BLEND); g.disable(g.DEPTH_TEST); g.bindVertexArray(this.vQ); g.activeTexture(g.TEXTURE0); const fs = (c, p, t, o) => { g.bindFramebuffer(g.FRAMEBUFFER, c ? c.f : null); g.viewport(0, 0, c ? c.w : this.W, c ? c.h : this.H); g.bindTexture(g.TEXTURE_2D, t); on(p, o); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); };
     fs(B1, pr.roz, B0.t, { tA: 0, uPr: 1, uKr: [1.5 / this.W, 1.5 / this.H] });
     for (const r of [1, 2.6]) { fs(B2, pr.roz, B1.t, { tA: 0, uPr: 0, uKr: [r / B1.w, 0] }); fs(B1, pr.roz, B2.t, { tA: 0, uPr: 0, uKr: [0, r / B1.h] }); }
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, B1.t); g.activeTexture(g.TEXTURE0); fs(null, pr.kon, B0.t, { tA: 0, tB: 1, uT: this.tPokaz % 10, uBl: .75 });
+    this.naZapas(a, b, n);
   }
 }

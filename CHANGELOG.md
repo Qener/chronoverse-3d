@@ -6,6 +6,7 @@
 - Pełny ekran, działanie bez internetu, własna ikona.
 - Systemowy przycisk „wstecz” najpierw zamyka otwarty panel.
 - Dźwięk i odtwarzanie zatrzymują się, gdy wyjdziesz z aplikacji.
+- Program dla karty graficznej podzielony na małe części, dzięki czemu aplikacja działa także na słabszych układach.
 - APK buduje się i przechodzi test na emulatorze po każdej zmianie w kodzie.
 
 ## 1.2.0 (17.12.2026)

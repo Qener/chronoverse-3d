@@ -256,12 +256,25 @@ void wplyw(inout vec3 p,inout vec3 c,vec4 s,float g){
  p*=mix(1.,uEks,w);p+=(fract(s.wxy*91.7+floor(uT*18.)*.37)-.5)*uDrg*.09*max(w,.2);
  if(uImp.w<6.){vec3 D=p-uImp.xyz;float l=length(D);float q=exp(-pow((l-uImp.w*1.5)*4.5,2.))*exp(-uImp.w*.7);p+=D/max(l,.05)*q*.30*max(w,.12);c*=1.+q*5.;}}
 `;
-export const PUNKTY_VS = WSPOLNE + KSZTALTY + CZASTKI + WPLYW + `
+// Jeden program z wszystkimi scenami jest za duży dla słabszych układów graficznych.
+// Dlatego z łańcucha „if (id == …)” zostają tylko kształty potrzebne w danym przejściu: epoka bieżąca i następna.
+export function wytnij(zrodlo, numery) {
+  const pocz = zrodlo.search(/if\(id==/); let i = pocz, wynik = []; const ile = [];
+  while (zrodlo.startsWith('if(id==', i)) {
+    const kl = zrodlo.indexOf('){', i), nr = [...zrodlo.slice(i, kl).matchAll(/id==(\d+)/g)].map(m => +m[1]); let j = kl + 2, g = 1;
+    while (g) { const z = zrodlo[j++]; if (z === '{') g++; else if (z === '}') g--; }
+    ile.push(...nr); if (nr.some(n => numery.includes(n))) wynik.push(zrodlo.slice(i, j));
+    const m = /^\s*else\s+(?=if\(id==)/.exec(zrodlo.slice(j, j + 40)); if (!m) { i = j; break; } i = j + m[0].length;
+  }
+  return { tekst: zrodlo.slice(0, pocz) + wynik.join('\n else ') + zrodlo.slice(i), ile };
+}
+export const ksztaltyCzastek = () => wytnij(CZASTKI, []).ile, ksztaltyKulek = () => wytnij(KULKI, []).ile;
+export const PUNKTY_VS = (a, b) => WSPOLNE + KSZTALTY + wytnij(CZASTKI, [a, b]).tekst + WPLYW + `
 layout(location=0) in vec4 aS; layout(location=1) in vec4 aW;
 uniform float uPx,uJas; out vec3 vC;
 float plec(vec3 p,float id){return id==19.?.07+.93*smoothstep(-.1,.45,-dot(normalize(p+1e-4),normalize(vec3(uVP[0].w,uVP[1].w,uVP[2].w)))):1.;}
 void main(){vec3 p,c,p2,c2;float z,z2,m=uM;bool A=uM<.999,Bb=uM>.001;
- if(A){G(int(uId.x),aS,aW,uK.x,uS.x,uQ.x,uT,p,c,z);c*=plec(p,uId.x);}if(Bb){G(int(uId.y),aS,aW,uK.y,uS.y,uQ.y,uT,p2,c2,z2);c2*=plec(p2,uId.y);}
+ if(A){G(${a},aS,aW,uK.x,uS.x,uQ.x,uT,p,c,z);c*=plec(p,uId.x);}if(Bb){G(${b},aS,aW,uK.y,uS.y,uQ.y,uT,p2,c2,z2);c2*=plec(p2,uId.y);}
  if(!A){p=p2;c=c2;z=z2;m=1.;}else if(!Bb)m=0.;else{ // przemiana: pięć rodzajów ruchu
   int R=int(uPrz);float st=R==1?clamp(length(p)/4.,0.,1.):R==3?aS.z*.5:aS.z;m=smoothstep(st*.45,st*.45+.55,uM);float l=sin(m*PI);vec3 P=mix(p,p2,m),H;
   if(R==0){P.xz*=ob(l*1.5);P+=fala3(P*1.5+aS.xyz*2.,uT*.4)*.22*l;c=mix(c,c2,m);}
@@ -274,10 +287,10 @@ void main(){vec3 p,c,p2,c2;float z,z2,m=uM;bool A=uM<.999,Bb=uM>.001;
  gl_PointSize=px;vC=c*a*uJas*smoothstep(.05,.5,q.w);if(dot(c,c)<1e-5)gl_Position=vec4(2,2,2,1);}`;
 export const PUNKTY_FS = `#version 300 es
 precision mediump float;in vec3 vC;out vec4 o;void main(){vec2 d=gl_PointCoord*2.-1.;float r=dot(d,d);if(r>1.)discard;float a=exp(-r*3.2)-.04;o=vec4(vC*a,0.);}`;
-export const KULKI_VS = WSPOLNE + KSZTALTY + KULKI + WPLYW + `
+export const KULKI_VS = (a, b) => WSPOLNE + KSZTALTY + wytnij(KULKI, [a, b]).tekst + WPLYW + `
 layout(location=0) in vec2 aQ; uniform mat4 uV; uniform vec3 uR3,uU3; out vec2 vQ; out vec3 vC; out vec4 vP; out float vR;
 void main(){float i=float(gl_InstanceID);vec3 p,c,p2,c2;float r=0.,r2=0.;float h=h4(i).x;float m=smoothstep(h*.4,h*.4+.6,uM);
- if(m<1.)B(int(uId.x),i,uK.x,uS.x,uQ.x,uT,p,c,r);if(m>0.)B(int(uId.y),i,uK.y,uS.y,uQ.y,uT,p2,c2,r2);
+ if(m<1.)B(${a},i,uK.x,uS.x,uQ.x,uT,p,c,r);if(m>0.)B(${b},i,uK.y,uS.y,uQ.y,uT,p2,c2,r2);
  if(r<=0.){p=p2;c=c2;}else if(r2>0.&&m>0.){p=mix(p,p2,m);c=mix(c,c2,m);}r=mix(r,r2,m);
  if(r<.0005){gl_Position=vec4(2,2,2,1);return;}wplyw(p,c,h4(i),m);vQ=aQ;vC=c;vR=r;vP=uV*vec4(p,1.);gl_Position=uVP*vec4(p+(uR3*aQ.x+uU3*aQ.y)*r,1.);}`;
 export const KULKI_FS = `#version 300 es
