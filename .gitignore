@@ -12,4 +12,5 @@ zrzuty-robocze/
 !assets/*.png
 build/
 *.p12
+!android/debug.p12
 *.apk

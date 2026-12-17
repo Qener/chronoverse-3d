@@ -27,7 +27,7 @@ export const SCENY = [
   jak: 'Gdy przestrzeń rośnie, rosną wszystkie odległości naraz. Każdy obserwator widzi, że to inni się oddalają, więc żaden nie może uznać się za środek.',
   skad: 'Odległe galaktyki oddalają się tym szybciej, im są dalej. Z tempa ekspansji i światła z młodego kosmosu wynika wiek około 13,8 miliarda lat.',
   zaaw: 'Siatka pokazuje jednorodną ekspansję: odległość jest iloczynem odległości początkowej i współczynnika skali. Model nie opisuje samej chwili zero, bo brakuje sprawdzonej teorii dla tak dużych gęstości.',
-  zr: ['S2', 'S28'], wiz: 'Wizualizacja poglądowa', S: 0, trzym: 1, akcja: { typ: 'wybor', n: 'Obserwator', op: ['Znacznik A', 'Znacznik B'], x: [0, 1], pokaz: 1 }, lab: 'ekspansja', pkt: [['Obserwator', [0, 0, 0], 'Zmień obserwatora. Obraz ucieczki pozostałych znaczników będzie taki sam.']] },
+  zr: ['S2', 'S28'], wiz: 'Wizualizacja poglądowa', S: 0, trzym: 1, auto: 1, akcja: { typ: 'wybor', n: 'Obserwator', op: ['Znacznik A', 'Znacznik B'], x: [0, 1], pokaz: 1, czas: 8 }, lab: 'ekspansja', pkt: [['Obserwator', [0, 0, 0], 'Zmień obserwatora. Obraz ucieczki pozostałych znaczników będzie taki sam.']] },
 { id: 'inflacja', nr: 1, K: 'K2', rodzaj: 'proces', podst: 'model', roz: 0, n: 'Inflacja', t: { odn: 'p', l: s(1e-30) }, data: ['Bardzo wcześnie', 'ułamek pierwszej sekundy'], jm: 0, kam: [.7, .35, 5.2, 1.2, 12], ...N1,
   zd: 'Według modelu inflacji przestrzeń przez krótki czas rozszerzała się niezwykle szybko.',
   co: 'Siatkę, której oczka stale rosną. To pomoc wzrokowa, a nie pomiar tempa.',
@@ -280,6 +280,6 @@ export const OS = SCENY.filter(e => e.t);
 export const PRZEKROJE = SCENY.filter(e => e.rodzaj === 'przekroj');
 export const WIZJE = SCENY.filter(e => e.rodzaj === 'wizja');
 export const scena = id => SCENY.find(e => e.id === id);
-export const SKROT = ['poczatek', 'rekombinacja', 'gwiazdy', 'uklad', 'ziemia', 'slady', 'tlen', 'las', 'uderzenie', 'czlowiek', 'dzis'];
+export const SKROT = ['poczatek', 'jadra', 'rekombinacja', 'gwiazdy', 'uklad', 'ziemia', 'slady', 'tlen', 'ocean', 'las', 'uderzenie', 'czlowiek', 'dzis', 'andromeda'];
 export const SCIEZKA = [['siec', 'Sieć kosmiczna'], ['galaktyka', 'Galaktyka'], ['uklad', 'Układ Słoneczny'], ['dzis', 'Ziemia'], ['komorka', 'Komórka'], ['dna', 'DNA'], ['atom', 'Atom'], ['protony', 'Proton']];
 export const DZIS_I = OS.findIndex(e => e.id === 'dzis');

@@ -1,6 +1,9 @@
 package pl.karlbyte.chronoverse;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Build;
@@ -13,6 +16,7 @@ import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -23,6 +27,8 @@ public class MainActivity extends Activity {
     private static final String STRONA = "file:///android_asset/index.html";
     private WebView web;
     private long awaria;
+    private Lektor lektor;
+    private Czujnik czujnik;
 
     @Override
     protected void onCreate(Bundle stan) {
@@ -33,8 +39,16 @@ public class MainActivity extends Activity {
             p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(p);
         }
+        lektor = new Lektor(this, id -> wykonaj("window.chronoGlosKoniec&&chronoGlosKoniec(" + id + ")"));
+        czujnik = new Czujnik(this, (a, b) -> wykonaj("window.chronoZyro&&chronoZyro(" + a + "," + b + ")"));
         otworz();
         pelnyEkran();
+    }
+
+    private void wykonaj(String kod) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript(kod, null);
+        });
     }
 
     private void otworz() {
@@ -48,7 +62,7 @@ public class MainActivity extends Activity {
         u.setJavaScriptEnabled(true);
         u.setDomStorageEnabled(true);
         u.setMediaPlaybackRequiresUserGesture(false);
-        // Systemowe powiększenie czcionki rozrywa układ w WebView, dlatego rozmiar tekstu jest stały.
+        // Powiększenie czcionki odczytuje sama strona (Most.pismo) i dopasowuje do niego układ.
         u.setTextZoom(100);
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -57,7 +71,22 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(lektor, "ChronoGlos");
+        web.addJavascriptInterface(new Most(this, czujnik), "ChronoSystem");
         web.setWebViewClient(new WebViewClient() {
+            /** Odnośniki do źródeł otwiera przeglądarka, i tylko po dotknięciu. */
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (r.hasGesture() && "https".equals(r.getUrl().getScheme())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
+                    } catch (ActivityNotFoundException e) {
+                        Log.i("CHRONO", "brak przeglądarki");
+                    }
+                }
+                return true;
+            }
+
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 // Silnik grafiki padł: otwieramy widok od nowa, ale nie częściej niż raz na 20 sekund.
@@ -97,7 +126,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onConfigurationChanged(Configuration k) {
+        super.onConfigurationChanged(k);
+        wykonaj("window.chronoPismo&&chronoPismo(" + k.fontScale + ")");
+    }
+
+    @Override
     protected void onPause() {
+        lektor.stop();
+        czujnik.wTle(true);
         if (web != null) web.onPause();
         super.onPause();
     }
@@ -106,10 +143,13 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        czujnik.wTle(false);
     }
 
     @Override
     protected void onDestroy() {
+        lektor.zamknij();
+        czujnik.zyro(false);
         if (web != null) web.destroy();
         web = null;
         super.onDestroy();

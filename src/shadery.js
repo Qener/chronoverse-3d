@@ -32,7 +32,7 @@ vec3 wezel(float l,vec2 g,float S){float n=l*36.+g.x*6.+g.y;vec3 a=vec3(l*.8-2.,
 vec3 oboma(float q,float S){float a=1.-exp(-q*(.12+.42*S)),b=1.-exp(-q*(.54-.42*S));float w=S>=.5?1.:0.;float e=smoothstep(2.6,3.6,q)*(1.-smoothstep(7.,9.,q));if(q>9.)return vec3(.22+.35*S,.57-.35*S,0.);return vec3(mix(a,w,e),mix(b,1.-w,e),e);}
 
 float imp(float q,float a,float b){return smoothstep(0.,a,q)*(1.-smoothstep(a,b,q));}
-vec3 hadC(float j){return j<.5?vec3(0):(h4(j*3.7+2.).xyz-.5)*vec3(5.2,4.2,5.2)+normalize(h4(j*3.7+2.).xyz-.5)*.7;}
+vec3 hadC(float j){return j<.5?vec3(0):j<1.5?vec3(1.15,-.62,.30):(h4(j*3.7+2.).xyz-.5)*vec3(5.2,4.2,5.2)+normalize(h4(j*3.7+2.).xyz-.5)*.7;}
 vec3 kwark(float j,float m,float T,float s,float q){float a=T*(1.3+h4(j).x)+m*2.0944;vec3 p=vec3(cos(a),sin(a)*cos(j),sin(a)*sin(j))*(.13+.13*s+.03*sin(T*3.+m*2.+j));
  if(j<.5&&m<.5)p*=1.+3.2*exp(-q*.8)*abs(cos(q*4.));return p;}
 vec3 krawedz(vec2 s,float T){ // kora mózgowa: dwie półkule z bruzdami
@@ -99,7 +99,7 @@ void G(int id,vec4 s,vec4 w,float k,float S,float q,float T,out vec3 p,out vec3 
   else if(s.w<.84){float x=s.x*2.6;float f=floor(s.z*3.);p=vec3(-1.4-x,sin(x*3.4-T*5.+f*.5)*.2*smoothstep(0.,.6,x)+(f-1.)*.12*x,cos(x*3.4-T*5.+f)*.2*smoothstep(0.,.6,x));p+=(r.xyz-.5)*.03;c=BIEL*.2;z=.011;}
   else{p=(s.xyz-.5)*7.+fala3(s.xyz*8.,T*.4)*.3;c=MORZE*.4;z=.016;}
  }
- else if(id==14||id==17||id==20||id==18){ // otoczenie planety
+ else if(id==14||id==17||id==20||id==18||id==35){ // otoczenie planety
   p=kier(s.xy)*(9.+5.*r.x);c=BIEL*(.35+.5*r.z);z=.012+.035*pow(r.z,6.);
   if(id==14&&s.w<.35){float l=fract(s.z+T*.05);p=kier(s.xy)*(1.005+l*.22);c=mix(MORZE,BIEL,.5)*(.1+.5*S)*(1.-l)*smoothstep(0.,.1,l)*.55;z=.009;}
   if(id==17&&s.w<.10){float n=floor(s.x*9.);vec3 d=fib(n+3.,15.);float l=fract(s.y+T*.12);p=d*(1.+l*.22)+(r.xyz-.5)*.12*l;float E=.2+2.*imp(q,1.,8.);c=mix(ZAR,STAL,l)*E*(1.-l)*.8;z=.010+.01*l;}

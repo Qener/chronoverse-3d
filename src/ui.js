@@ -1,177 +1,233 @@
-// Interfejs: oś czasu, dotyk, panele. Cały stan symulacji jest w obiekcie Silnik.
-import { EPOKI, RODZAJE } from './epoki.js';
-import { naLata, opiszCzas, temperatura, opiszTemp, kalendarz, skalaA, opiszMetry, okraglo, potega, DZIS } from './czas.js';
-import { Silnik } from './silnik.js';
-import { WZORCE, chmura, rysujProporcje } from './skala.js';
+// Interfejs. Wszystko, co widać o czasie i scenie, pochodzi z widok(st) w os.js. Tutaj są tylko gesty, panele i pętla.
+import { SCENY, OS, ROZDZIALY, PODSTAWY, RODZAJE, DZIS_I, scena } from './katalog.js';
+import * as O from './os.js';
+import { opiszCzas } from './czas.js';
+import { gwiazda } from './lab.js';
+import { KLUCZ, DOMYSLNE, wczytaj, zapisz } from './ustawienia.js';
+import { Silnik, POZIOMY } from './silnik.js';
 import { Dzwiek } from './dzwiek.js';
-const $ = id => document.getElementById(id), N = EPOKI.length, KROK = 104, cl = (x, a, b) => Math.min(b, Math.max(a, x));
-const cv = $('scena'), S = new Silnik(cv), dz = new Dzwiek(), cicho = matchMedia('(prefers-reduced-motion:reduce)').matches;
-if (cicho) { S.autor = 0; S.par.proc = .4; }
-const st = { gra: false, tempo: 1, szybko: null, zakl: 'fale', lot: null, panel: null, reczny: 0, wz: WZORCE[2], zb: 1 };
-const TEMPA = [-4, -2, -1, -.5, .5, 1, 2, 4], tempo = () => st.szybko ?? st.tempo, lp = v => String(Math.round(v * 100) / 100).replace('.', ',').replace('-', '−') + '×';
-const tik = ms => { try { navigator.userActivation?.hasBeenActive && navigator.vibrate?.(ms); } catch {} }, sch = (k, v) => { try { if (v === undefined) return localStorage.getItem('cv-' + k); localStorage.setItem('cv-' + k, v); } catch { return null; } };
-const opis = i => opiszCzas(EPOKI[i].t);
+import { Lektor } from './lektor.js';
+import { panele, ik } from './panele.js';
+import { Lab } from './labui.js';
+const $ = id => document.getElementById(id), cl = (x, a, b) => Math.min(b, Math.max(a, x)), B = document.body, html = (el, t) => { if (el.dataset.h !== t) { el.dataset.h = t; el.innerHTML = t; } }, txt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const mem = (() => { try { localStorage.getItem(KLUCZ); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; } }; } })();
+const zap = wczytaj(mem), u = zap.ust, sys = window.ChronoSystem || null, test = /[?&]test/.test(location.search); if (!mem.getItem(KLUCZ) && matchMedia('(prefers-reduced-motion:reduce)').matches) u.ruch = false;
+const cv = $('scena'), S = new Silnik(cv), dz = new Dzwiek(), st = O.nowyStan(); if (zap.poz) st.u = cl(zap.poz.u, 0, O.MAKS);
+let start = true, pauza = false, lot = null, ciag = false, w = null, klucz = '', mowione = '', panelN = null, wybr = null, ostW = 0, tlo = false, pomiar = null, wibr = 0;
+const lek = new Lektor(window, () => {});
+const tik = ms => { if (u.wibracje) try { navigator.userActivation?.hasBeenActive && navigator.vibrate?.(ms); } catch {} };
+const zapis = () => { if (!start || zap.poz) zap.poz = { u: st.u, id: OS[O.aktywna(st.u)].id, przekroj: st.przekroj, tryb: st.tryb }; zapisz(mem, zap); };
+let kmT = 0; function komunikat(t) { const k = $('komunikat'); k.textContent = t; k.classList.add('jest'); clearTimeout(kmT); kmT = setTimeout(() => k.classList.remove('jest'), 4200); }
+const A = {
+  st, zap, S, lek, dz, tik, komunikat, most: sys, wersja: '%WERSJA%', wynikPomiaru: '', widok: () => lab.s ? lab.widok() : O.widok(st), zmierz: () => { wymiary = ''; }, odswiez: () => panel(panelN),
+  zyroJest: () => sys?.zyroJest ? sys.zyroJest() : 'DeviceOrientationEvent' in window && matchMedia('(pointer:coarse)').matches,
+  naPiksel: () => { const e = w?.e; return e?.jm && S.tan ? S.d * S.tan[1] * 2 / cv.clientHeight * e.jm : 0; },
+  ust(k, v) { u[k] = v; zastosuj(k); zapis(); }, labKoniec: () => labZamknij(),
+};
+const lab = new Lab(A, $('lab')), PAN = panele(A);
+let mig = null;
 
-// --- oś czasu ---
-$('tasma').innerHTML = EPOKI.map((e, i) => `<button data-i="${i}"${e.t > DZIS + 1 ? ' class="jutro"' : ''}>${e.os}<small>${opis(i)[0]}</small></button>`).join('');
-const os = $('os'); let drag = null;
-const reczny = () => { st.reczny = performance.now(); st.lot = null; };
-for (const z of ['pointerdown', 'wheel', 'touchmove']) os.addEventListener(z, reczny, { passive: true });
-os.addEventListener('scroll', () => { if (performance.now() - st.reczny < 1400 && !st.lot) { if (st.gra) graj(false); S.u = cl(os.scrollLeft / KROK, 0, N - 1); st.reczny = performance.now(); } }, { passive: true });
-os.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) os.scrollLeft += e.deltaY * .7; }, { passive: true });
-os.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') drag = { x: e.clientX, s: os.scrollLeft, r: 0 }; });
-addEventListener('pointermove', e => { if (drag) { const d = drag.x - e.clientX; if (Math.abs(d) > 4) drag.r = 1; reczny(); os.scrollLeft = drag.s + d; } });
-addEventListener('pointerup', () => setTimeout(() => drag = null));
-$('tasma').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(drag && drag.r)) skok(+b.dataset.i); });
-function skok(i) { i = cl(i, 0, N - 1); graj(false); st.reczny = 0; if (Math.abs(i - S.u) > 1.2) S.u = i - Math.sign(i - S.u); st.lot = { a: S.u, b: i, t: 0 }; }
-const IK = { play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg>', stop: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>' };
-function graj(t, cel = null, kierP = 0) { st.gra = t; st.cel = cel; st.kierP = kierP; if (t) { st.lot = null; st.reczny = 0; if (tempo() > 0 && S.u > N - 1.02 && !st.szybko) S.u = 0; if (tempo() < 0 && S.u < .02 && !st.szybko) S.u = N - 1; } $('t-play').innerHTML = t ? IK.stop : IK.play; $('t-play').setAttribute('aria-label', t ? 'Wstrzymaj' : 'Odtwórz'); }
-$('t-prev').onclick = () => skok(Math.ceil(S.u - .05) - 1); $('t-next').onclick = () => skok(Math.floor(S.u + .05) + 1);
-function ustTempo(v) { st.tempo = v; $('tempo-v').textContent = lp(v); const o = $('tp-o'); if (o) { o.textContent = lp(v); for (const x of document.querySelectorAll('[data-tempo]')) x.setAttribute('aria-pressed', +x.dataset.tempo === v); } }
-// Play: dotknięcie włącza i wstrzymuje, przytrzymanie z przesunięciem działa jak wahadło (szybciej albo wstecz)
-{ const b = $('t-play'), w = $('wahadlo'); let h = null;
-  b.addEventListener('pointerdown', e => { if (e.button) return; h = { x: e.clientX, r: 0, g: st.gra }; b.setPointerCapture(e.pointerId); });
-  b.addEventListener('pointermove', e => { if (!h) return; const d = e.clientX - h.x; if (!h.r && Math.abs(d) > 12) { h.r = 1; graj(true); w.hidden = false; tik(8); } if (h.r) { const v = Math.sign(d) * Math.pow(cl((Math.abs(d) - 12) / 130, 0, 1), 1.4) * 8; st.szybko = Math.abs(v) < .05 ? 0 : v; w.children[0].textContent = lp(Math.round(v * 10) / 10); w.style.setProperty('--w', v / 8); } });
-  const k = e => { if (!h) return; const z = h; h = null; st.szybko = null; w.hidden = true; if (z.r) graj(z.g); else if (e.type === 'pointerup') { graj(!st.gra); tik(8); } };
-  b.addEventListener('pointerup', k); b.addEventListener('pointercancel', k); b.addEventListener('click', e => { if (!e.detail) graj(!st.gra); }); }
+// ---------- ustawienia ----------
+let pismoSys = 1; try { pismoSys = +sys?.pismo?.() || 1; } catch {}
+window.chronoPismo = x => { pismoSys = +x || 1; zastosuj('pismo'); };
+function zastosuj(k) {
+  if (!k || k === 'pismo') { const p = cl(u.pismo || pismoSys, .85, 2); document.documentElement.style.setProperty('--pismo', p); B.classList.toggle('duze', p >= 1.4); A.zmierz(); }
+  if (!k || k === 'noc') S.par.noc = u.noc; if (!k || k === 'ruch') { S.par.ruch = u.ruch; if (!u.ruch) S.autor = 0; } if (!k || k === 'jakosc') { if (S.ustawJakosc(u.jakosc) && S.e && S.gl) S.przygotuj(S.e); }
+  if (k === 'tlo') dz.wlacz(u.tlo); if (k === 'lektor') { mowione = ''; if (!u.lektor) lek.stop(); } if (!k || k === 'zyro') zyroWl();
+}
+// ---------- żyroskop: tylko w Eksploracji i tylko na pierwszym planie ----------
+let zSr = null, zOst = null, zNasl = false;
+const zPom = (a, b) => { if (!u.zyro || st.tryb !== 'eksploracja' || lab.s || start) return; zOst = [a, b]; if (!zSr) { zSr = [a, b]; return; } let d = a - zSr[0]; d -= Math.round(d / 6.28318) * 6.28318; const c = u.czulosc * 1.6; const f = (x, y) => { const r = y - x; return Math.abs(r) < .004 ? x : x + r * .22; }; S.zyro = [f(S.zyro[0], cl(-d * c, -1.6, 1.6)), f(S.zyro[1], cl((zSr[1] - b) * c, -1.0, 1.0))]; };
+window.chronoZyro = zPom; const zWeb = e => { if (e.alpha !== null) zPom(e.alpha * Math.PI / 180, e.beta * Math.PI / 180); };
+function zyroWl() { const t = u.zyro && st.tryb === 'eksploracja' && !lab.s && !start && !tlo; if (t === zNasl) return; zNasl = t; zSr = null; if (sys?.zyro) sys.zyro(t); else window[t ? 'addEventListener' : 'removeEventListener']('deviceorientation', zWeb); if (!t) S.zyro = [0, 0]; }
 
-// --- kamera i dotyk ---
-const P = new Map(), K = S.kam; let gest = null, klik = null, ost = 0, osp = [0, 0], zj = null, czekaj = 0;
-const przesun = (dx, dy) => { const m = S.d * S.tan[1] * 2 / cv.clientHeight; K.dc = K.dc.map((v, i) => cl(v - S.pr3[i] * dx * m + S.gr3[i] * dy * m, -4, 4)); };
-cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, [e.clientX, e.clientY]); S.lot = 0; S.trzyma = 1; S.autor = 0; K.vo = K.vp = 0; zj = P.size === 1 && performance.now() - ost < 320 && Math.hypot(e.clientX - osp[0], e.clientY - osp[1]) < 45 ? { y: e.clientY, z: K.dz } : null; klik = P.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; gest = null; });
-cv.addEventListener('pointermove', e => {
-  const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; P.set(e.pointerId, [e.clientX, e.clientY]);
-  if (klik && Math.hypot(e.clientX - klik.x, e.clientY - klik.y) > 8) klik = null;
-  if (P.size === 1) { if (klik) return; if (zj) { clearTimeout(czekaj); K.dz = zj.z * Math.exp((zj.y - e.clientY) * .008); S.granice(); return; } if (e.shiftKey || e.buttons === 2) return przesun(dx, dy); const r = 3.4 / Math.min(cv.clientWidth, cv.clientHeight) * cl(K.z, .25, 1); K.o -= dx * r; K.p += dy * r; const t = performance.now(), d = Math.max(8, t - (S.tt || 0)) / 1000; S.tt = t; K.vo = K.vo * .5 - dx * r / d * .5; K.vp = K.vp * .5 + dy * r / d * .5; }
-  else { const [a, b] = [...P.values()], g = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, k: Math.atan2(a[1] - b[1], a[0] - b[0]) }; if (gest) { K.dz *= gest.d / g.d; S.granice(); przesun(g.x - gest.x, g.y - gest.y); let k = g.k - gest.k; if (Math.abs(k) < .5) K.o += k; } gest = g; }
-});
-const puszcz = e => { if (!P.delete(e.pointerId)) return; gest = null; if (!P.size) { S.trzyma = 0; if (performance.now() - (S.tt || 0) > 90) K.vo = K.vp = 0; } if (klik && e.type === 'pointerup' && performance.now() - klik.t < 350) dotyk(klik.x, klik.y); klik = null; zj = null; };
-cv.addEventListener('pointerup', puszcz); cv.addEventListener('pointercancel', puszcz); cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('wheel', e => { e.preventDefault(); K.dz *= Math.exp(cl(e.deltaY, -120, 120) * .0016); S.granice(); S.autor = 0; }, { passive: false });
-const zoom = x => { K.dz *= x; S.granice(); }; $('blizej').onclick = () => zoom(.7); $('dalej').onclick = () => zoom(1 / .7);
-$('kompas').onclick = () => { K.dz = 1; K.dc = [0, 0, 0]; S.doO = EPOKI[S.epoka].kam[0]; S.doP = EPOKI[S.epoka].kam[1]; S.lot = 1; S.autor = cicho ? 0 : 1; };
-function dotyk(x, y) {
-  if (performance.now() - obudz < 400) return;
-  const t = performance.now(), h = S.traf(x, y); if (t - ost < 320) { clearTimeout(czekaj); zoom(.6); ost = 0; return; } ost = t; osp = [x, y];
-  if (h.o) {
-    const p = EPOKI[S.epoka].pkt.find(q => q[3] === h.o.id); if (p) return karta(p[0], p[2]);
-    if (h.o.id === 'ziemia') { const n = h.p, la = Math.asin(cl(n[1], -1, 1)) * 57.2958, lo = Math.atan2(n[0], n[2]) * 57.2958, f = v => Math.abs(v).toFixed(1).replace('.', ','); karta(`${f(la)}° ${la < 0 ? 'S' : 'N'}, ${f(lo)}° ${lo < 0 ? 'W' : 'E'}`, EPOKI[S.epoka].id === 'dzis' ? 'Współrzędne wskazanego miejsca. Dwa szybkie dotknięcia przybliżają widok.' : 'Współrzędne na dawnym globie. Kontynenty leżały wtedy gdzie indziej, więc dzisiejsza mapa tu nie pasuje.'); return; }
-    if (h.o.id === 'teja') return karta('Teja', 'Planeta wielkości Marsa, na kursie kolizyjnym z młodą Ziemią.'); if (h.o.id === 'planetoida') return karta('Planetoida', 'Około 10 kilometrów średnicy i 20 kilometrów na sekundę.');
-    if (h.o.id.startsWith('pl')) return karta(['Planeta skalista', 'Planeta skalista', 'Młoda Ziemia', 'Planeta skalista', 'Gazowy olbrzym', 'Gazowy olbrzym'][+h.o.id.slice(2)], 'Rośnie, zbierając materię ze swojej orbity. Im bliżej Słońca, tym szybciej krąży.');
-  }
-  karta(null); czekaj = setTimeout(() => { S.impuls = [...h.p, 0]; dz.impuls(1.4); tik(10); }, 230);
+// ---------- przejścia między stanami ----------
+function graj(t) {
+  if (t) { if (st.przekroj) przekroj(null); if (st.tryb !== 'podroz') { ustTryb('podroz'); komunikat('Podróż wznowiona'); } st.u = O.poczatekUjecia(st.u, st.trasa); lot = null; pauza = false; mowione = ''; karta(null); } else { lek.stop(); mowione = ''; } st.gra = t;
 }
+const stop = () => { if (st.gra) graj(false); };
+function skok(i, dokladnie) { i = cl(i, 0, O.MAKS); lot = null; pauza = false; if (st.przekroj) przekroj(null, true); st.u = dokladnie ?? i; mowione = ''; lek.stop(); karta(null); zapis(); }
+let migPrz = null;
+function przekroj(id, bezKamery) { // wejście w model zjawiska i powrót do tego samego miejsca
+  stop(); karta(null); lot = null; pauza = false; if (id) { if (!st.przekroj) migPrz = { m: S.migawka(), e: w?.e.id }; st.przekroj = id; } else { st.przekroj = null; if (!bezKamery && migPrz && migPrz.e === OS[O.aktywna(st.u)].id) doPrzywr = migPrz.m; migPrz = null; } zapis();
+}
+let doPrzywr = null;
+const doSceny = id => { const i = OS.findIndex(e => e.id === id); if (i >= 0) skok(i); else przekroj(id); };
+function ustTryb(t) { if (st.tryb !== t) { st.tryb = t; if (t === 'eksploracja') stop(); } pauza = false; zyroWl(); }
+function wejdzDoAplikacji() { start = false; B.classList.remove('start', 'czysto'); A.zmierz(); zyroWl(); if (u.tlo) dz.wlacz(true); if (!zap.pomoc) setTimeout(() => wsk('obrot'), 900); }
+function naStart() { stop(); pauza = false; zapis(); start = true; B.classList.add('start'); B.classList.remove('czysto'); karta(null); panel(null); opisStart(); zyroWl(); }
+function opisStart() { const p = zap.poz, e = p && (p.przekroj ? scena(p.przekroj) : OS[O.aktywna(p.u)]); $('s-podroz').textContent = e ? 'Kontynuuj • ' + e.n : 'Rozpocznij podróż'; $('s-pocz').hidden = !e; }
+$('s-podroz').onclick = () => { const p = zap.poz; st.trasa = st.trasa || 'pelna'; wejdzDoAplikacji(); if (p) { st.u = p.u; st.przekroj = p.przekroj && scena(p.przekroj) ? p.przekroj : null; st.tryb = p.tryb; if (st.tryb === 'podroz' && !st.przekroj) graj(true); zyroWl(); } else { st.u = 0; st.tryb = 'podroz'; graj(true); } };
+$('s-pocz').onclick = () => { wejdzDoAplikacji(); st.przekroj = null; st.trasa = 'pelna'; st.u = 0; ustTryb('podroz'); graj(true); };
+$('s-skrot').onclick = () => { wejdzDoAplikacji(); st.przekroj = null; st.trasa = 'skrot'; st.u = 0; ustTryb('podroz'); graj(true); };
+$('s-eks').onclick = () => { wejdzDoAplikacji(); ustTryb('eksploracja'); }; $('s-lab').onclick = () => { wejdzDoAplikacji(); labOtworz('ekspansja'); };
+// ---------- laboratorium ----------
+function labOtworz(id) { stop(); lek.stop(); panel(null); karta(null); wsk(null); if (!lab.s) mig = { st: { ...st, wyb: { ...st.wyb } }, kam: S.scenaK ? S.migawka() : null, e: w?.e.id }; lab.otworz(id); B.classList.add('lab'); zyroWl(); }
+function labZamknij() { lab.zamknij(); B.classList.remove('lab'); Object.assign(st, mig.st, { gra: false }); pauza = st.tryb === 'podroz'; doPrzywr = mig.kam; powrE = mig.e; mig = null; A.zmierz(); zyroWl(); }
+let powrE = null;
 
-// --- punkty w przestrzeni ---
-let pktE = -1, pktB = []; const wezl = $('punkty');
-function poz(p, i) {
-  if (p === 'elektron') { const n = 1 + Math.floor(S.suw[i] * 3 + .5), R = (.55 + .36 * n) * 1.22 * S.par.eks, a = -S.T * .55; return [Math.cos(a) * R, Math.sin(a) * R, 0]; }
-  if (p === 'ksiezyc') { const o = (S.obiekty || []).find(o => o.id === 'ksiezyc'); return o ? o.p : null; } return EPOKI[i].nr < 10 ? p.map(v => v * S.par.eks) : p;
+// ---------- panele, karta, wskazówki ----------
+function panel(n) {
+  const a = $('arkusz'), byl = panelN; if (!n) { if (!panelN) return; panelN = null; a.hidden = true; for (const b of document.querySelectorAll('[aria-expanded=true]')) b.setAttribute('aria-expanded', 'false'); wrocF?.isConnected && wrocF.focus({ preventScroll: true }); A.zmierz(); return; }
+  if (!byl) wrocF = document.activeElement; karta(null); wsk(null); panelN = n; const p = PAN[n], T = $('tresc'), prz = byl === n ? T.scrollTop : 0; a.querySelector('h2').textContent = p.tytul(); T.innerHTML = p.html(); a.hidden = false; T.scrollTop = prz; p.po?.(T);
+  for (const b of document.querySelectorAll('[data-panel],#b-opis')) b.setAttribute('aria-expanded', String((b.dataset.panel || 'opis') === n)); if (!byl) a.querySelector('.glowa button').focus({ preventScroll: true }); A.zmierz();
 }
-function punkty() {
-  const i = S.epoka, e = EPOKI[i]; if (i !== pktE) { pktE = i; wezl.innerHTML = e.pkt.map((p, j) => `<button data-j="${j}"><span>${p[0]}</span></button>`).join(''); pktB = [...wezl.children]; }
-  const wid = Math.abs(S.u - i) < .3, zaj = [], kula = (S.obiekty || []).some(o => o.id === 'ziemia');
-  pktB.forEach((b, j) => {
-    const p = wid && poz(e.pkt[j][1], i), q = p && S.rzut(p); let ok = q && q[2] > .05 && q[0] > 0 && q[0] < cv.clientWidth && q[1] > 60 && !(q[0] < 215 && q[1] < 132) && q[1] < cv.clientHeight - st.dok - (st.panel && innerWidth < 900 ? $("arkusz").offsetHeight : 0) - 6;
-    if (ok && kula) { const l = Math.hypot(...p); if (l < 1.3 && (p[0] * S.oko[0] + p[1] * S.oko[1] + p[2] * S.oko[2]) / l < 1.02) ok = false; }
-    b.style.opacity = ok ? 1 : 0; b.style.pointerEvents = ok ? '' : 'none'; b.tabIndex = ok ? 0 : -1; if (!ok) return; b.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`;
-    const szer = b.dataset.w || (b.dataset.w = 40 + e.pkt[j][0].length * 7.4); const zle = q[0] + +szer > cv.clientWidth - 4 || zaj.some(z => Math.abs(z[1] - q[1]) < 22 && q[0] < z[0] + z[2] && z[0] < q[0] + +szer); b.classList.toggle('ciasno', zle); if (!zle) zaj.push([q[0], q[1], +szer]);
-  });
-}
-wezl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = EPOKI[pktE].pkt[+b.dataset.j]; if (p[3] === 'proporcje') return panel('skala', 1); karta(p[0], p[2]); const q = poz(p[1], pktE); if (q && Math.hypot(...q) > .2) { S.autor = 0; S.doO = Math.atan2(q[0], q[2]) + .15; S.doP = cl(Math.asin(q[1] / Math.hypot(...q)), -1, 1) * .6 + .12; S.lot = 1; } });
-function karta(n, t) { $('karta').hidden = !n; if (n) { $('karta').querySelector('h3').textContent = n; $('karta').querySelector('p').textContent = t; if (innerWidth < 900 && st.panel) panel(null); } }
+let wrocF = null;
+function karta(n, t, j = null) { const k = $('karta'), b = k.hidden; wybr = n ? j : null; k.hidden = !n; if (n) { k.querySelector('h3').textContent = n; k.querySelector('p').textContent = t; } else if (!b) A.zmierz(); }
 $('karta').querySelector('.x').onclick = () => karta(null);
+const WSK = { obrot: 'Przeciągnij, żeby obrócić widok', opis: 'Dotknij tytułu, żeby zobaczyć, skąd to wiemy' }; let wskN = null, bylo = {};
+function wsk(n) { if (n && (zap.pomoc || bylo[n] || panelN || lab.s || start)) return; wskN = n; $('podpowiedz').hidden = !n; if (n) { bylo[n] = 1; $('podpowiedz').firstElementChild.textContent = WSK[n]; if (n === 'opis') { zap.pomoc = true; zapis(); } } }
+$('podpowiedz').lastElementChild.onclick = () => { zap.pomoc = true; zapis(); wsk(null); };
+$('arkusz').querySelector('.glowa button').onclick = () => panel(null);
+document.addEventListener('click', e => { const b = e.target.closest('[data-panel]'); if (b) { tik(6); panel(panelN === b.dataset.panel ? null : b.dataset.panel); } });
+$('b-opis').onclick = () => { tik(6); panel(panelN === 'opis' ? null : 'opis'); };
+$('tresc').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset; tik(6);
+  if (d.ust) { if (d.ust === 'lektor' && lek.stan() !== 'jest') { komunikat('Brak polskiego głosu offline. Napisy działają bez niego.'); return; } if (d.ust === 'zyro' && !A.zyroJest()) return; A.ust(d.ust, !u[d.ust]); if (d.ust === 'zyro' && u.zyro && st.tryb !== 'eksploracja') komunikat('Obrót przez ruch telefonu działa w Eksploracji.'); A.odswiez(); }
+  else if (d.panel2) panel(d.panel2); else if (d.poz) { A.ust('poziom', d.poz); A.odswiez(); } else if (d.poziom) { A.ust('poziom', u.poziom === 'zaaw' ? 'prosty' : 'zaaw'); A.odswiez(); } else if (d.pismo) { A.ust('pismo', +d.pismo); A.odswiez(); } else if (d.jakosc) { A.ust('jakosc', d.jakosc); A.odswiez(); }
+  else if (d.tempo) { st.tempo = +d.tempo; mowione = ''; lek.stop(); A.odswiez(); } else if (d.skok) { skok(+d.skok); panel(null); } else if (d.prz) { przekroj(d.prz); panel(null); } else if (d.lab) labOtworz(d.lab); else if (d.start) naStart();
+  else if (d.tryb) { panel(null); if (d.tryb === 'eksploracja') { ustTryb('eksploracja'); komunikat('Eksploracja: czas stoi, a widok należy do Ciebie.'); } else { st.trasa = d.tryb; ustTryb('podroz'); graj(true); } zapis(); }
+  else if (d.pkt) { const p = w.e.pkt[+d.pkt]; stop(); panel(null); karta(p[0], p[2], +d.pkt); naPunkt(p); } else if (d.kam) kamera(d.kam); else if (d.kalib) { zSr = null; S.zyro = [0, 0]; komunikat('Ustawiono środek'); } else if (d.glosy) sys.glosy();
+  else if (d.sk) { const cel = scena(d.sk); if (cel === w.e) return; if (!st.zrodloSkali) st.zrodloSkali = { id: w.e.id, u: st.u, prz: st.przekroj, m: S.migawka() }; stop(); ustTryb('eksploracja'); panel(null); doSceny(d.sk); komunikat(`Cięcie: ${cel.n}. ${cel.t ? 'Epoka: ' + (cel.data || opiszCzas(cel.t))[0] : 'Model zjawiska'}.`); }
+  else if (d.wroc) { const z = st.zrodloSkali; st.zrodloSkali = null; panel(null); skok(0, z.u); st.przekroj = z.prz; doPrzywr = z.m; } else if (d.pomiar) pomiarStart(); else if (d.kopiuj) navigator.clipboard?.writeText(A.wynikPomiaru).then(() => komunikat('Skopiowano'), () => komunikat('Zaznacz tekst i skopiuj go ręcznie'));
+});
 
-// --- sterowanie epoką ---
-const suw = $('suw-epoki'); const wart = () => { const e = EPOKI[S.epoka], v = S.suw[S.epoka]; return e.suw.krok ? 'poziom ' + (1 + Math.round(v * e.suw.krok)) : v < .12 ? e.suw.a : v > .88 ? e.suw.b : Math.round(v * 100) + '%'; };
-const maluj = x => x.style.setProperty('--f', ((x.value - x.min) / (x.max - x.min) * 100).toFixed(1) + '%');
-suw.oninput = () => { S.suw[S.epoka] = +suw.value; maluj(suw); $('suw-v').textContent = wart(); }; const odpal = () => { S.zdarzenie(); if (tempo() < 0) S.q[S.epoka] = EPOKI[S.epoka].zd.czas; dz.impuls(); karta(null); tik(18); }; $('zdarz').onclick = odpal;
-const PAR = [['gest', 'Gęstość cząstek', .05, 1, .01, v => Math.round(S.nCz || 0).toLocaleString('pl-PL')], ['amp', 'Amplituda fal', 0, 1, .01, v => Math.round(v * 100) + '%'], ['czest', 'Częstotliwość fal', .5, 8, .1, v => v.toFixed(1).replace('.', ',')], ['nak', 'Liczba nałożonych fal', 1, 5, 1, v => v], ['eks', 'Ekspansja przestrzeni', .4, 2.5, .01, v => v.toFixed(2).replace('.', ',') + '×'], ['drg', 'Drgania cieplne', 0, 1, .01, v => Math.round(v * 100) + '%'], ['jas', 'Intensywność', .2, 2.2, .01, v => Math.round(v * 100) + '%'], ['proc', 'Tempo procesów', 0, 3, .05, v => v == 0 ? 'zatrzymane' : v.toFixed(2).replace('.', ',') + '×']];
-const DOM = { ...S.par }, ZAK = { fale: ['Fale', ['amp', 'czest', 'nak']], czastki: ['Cząstki', ['gest', 'drg', 'jas']], czas: ['Przestrzeń', ['eks', 'proc']], prz: ['Przemiany', []] };
+// ---------- oś czasu ----------
+const N = OS.length, os = $('os'), poX = x => (x + .5) / N * 100;
+$('tor').innerHTML = ROZDZIALY.map((n, j) => `<i data-r="${j}" class="${j === 5 ? 'jutro' : ''}" style="flex:${OS.filter(e => e.roz === j).length}"></i>`).join(''); $('dzis').style.left = poX(DZIS_I) + '%'; os.setAttribute('aria-valuemax', N - 1);
+const zX = e => { const r = os.getBoundingClientRect(); return cl((e.clientX - r.left) / r.width * N - .5, 0, N - 1); };
+const ustaw = x => { lot = null; if (st.przekroj) przekroj(null, true); st.u = x; mowione = ''; };
+os.addEventListener('pointerdown', e => { if (e.button) return; try { os.setPointerCapture(e.pointerId); } catch {} stop(); pauza = false; karta(null); ciag = true; $('dymek').hidden = false; ustaw(zX(e)); });
+os.addEventListener('pointermove', e => { if (ciag) { const i = O.aktywna(st.u); ustaw(zX(e)); if (O.aktywna(st.u) !== i) tik(4); } });
+const osK = () => { if (!ciag) return; ciag = false; $('dymek').hidden = true; const i = O.aktywna(st.u); st.u = OS[i].etapy ? i + cl(st.u - i, -.42, .42) : i; zapis(); }; os.addEventListener('pointerup', osK); os.addEventListener('pointercancel', osK);
+os.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 4, PageDown: -4 }[e.key]; const c = k ? O.aktywna(st.u) + k : e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : null; if (c === null) return; e.preventDefault(); e.stopPropagation(); skok(c); });
+$('t-prev').onclick = () => { tik(6); skok(O.aktywna(st.u) - (st.przekroj ? 0 : 1)); }; $('t-next').onclick = () => { tik(6); skok(O.aktywna(st.u) + 1); };
+$('t-play').onclick = () => { tik(8); if (st.gra) { graj(false); pauza = true; } else graj(true); };
+$('b-powrot').onclick = () => { tik(6); przekroj(null); }; $('b-wycentruj').onclick = () => { tik(6); S.wycentruj(); zSr = null; };
+$('b-zakl').onclick = () => { const id = w.e.id, j = zap.zakladki.indexOf(id); j < 0 ? zap.zakladki.push(id) : zap.zakladki.splice(j, 1); tik(8); zapis(); komunikat(j < 0 ? 'Dodano zakładkę' : 'Usunięto zakładkę'); klucz = ''; };
 
-// --- panele ---
-const TR = {
-  opis() { const i = S.epoka, e = EPOKI[i]; return `<h2>${e.n}</h2><p>${e.op}</p><dl id="dane"></dl><h3>Co widzisz</h3><p>${e.wi}</p>${i ? `<h3>Przemiana</h3><p>${e.przOp[0].toUpperCase() + e.przOp.slice(1)}.</p>` : ''}<h3>${e.zd.n}</h3><p>${e.zd.op}</p>`; },
-  ster() { if (st.zakl === 'prz') return this.prz(); return `<h2>Sterowanie</h2><div class="zakl" role="tablist">${Object.entries(ZAK).map(([k, [n]]) => `<button role="tab" data-zak="${k}" aria-pressed="${k === st.zakl}">${n}</button>`).join('')}</div><div class="suwaki">${PAR.filter(p => ZAK[st.zakl][1].includes(p[0])).map(([k, n, a, b, s]) => `<label class="sw"><span class="o"><b>${n}</b><output id="o-${k}"></output></span><input id="p-${k}" data-par="${k}" type="range" min="${a}" max="${b}" step="${s}" value="${S.par[k]}"></label>`).join('')}</div><div class="rzad"><button id="p-imp">Wyślij falę</button><button id="p-res">Przywróć</button></div>`; },
-  prz() { const i = st.prz = Math.min(N - 2, Math.abs(S.u - S.epoka) > .24 ? Math.floor(S.u) : S.epoka), a = EPOKI[i], b = EPOKI[i + 1], r = S.przem; return `<h2>Sterowanie</h2><div class="zakl" role="tablist">${Object.entries(ZAK).map(([k, [n]]) => `<button role="tab" data-zak="${k}" aria-pressed="${k === 'prz'}">${n}</button>`).join('')}</div><p class="cichy">${a.n} → ${b.n}: ${b.przOp}</p><div class="suwaki"><label class="sw"><span class="o"><b>Przebieg przemiany</b><output id="o-prz"></output></span><input id="p-prz" type="range" min="0" max="1" step=".002" value="0"></label></div><div class="zakl zwarte">${['Auto', ...RODZAJE].map((n, j) => `<button data-rodz="${j - 1}" aria-pressed="${j - 1 === r}">${n}</button>`).join('')}</div><div class="rzad"><button data-graj="-1">Cofnij</button><button data-graj="1" class="glowny">Przemień</button></div>`; },
-  tempo() { return `<h2>Tempo czasu</h2><div class="tempa">${[['Do przodu', [.5, 1, 2, 4]], ['Wstecz', [-.5, -1, -2, -4]]].map(([n, v]) => `<span>${n}</span><div class="zakl">${v.map(x => `<button data-tempo="${x}" aria-pressed="${x === st.tempo}">${lp(x)}</button>`).join('')}</div>`).join('')}</div><p class="cichy">Wstecz cofa oś i wszystkie procesy. Szybciej: przytrzymaj Play i przesuń palec w bok.</p>`; },
-  epoki() { return `<h2>Epoki</h2><div class="lista">${EPOKI.map((e, i) => `<button data-skok="${i}" aria-current="${i === S.epoka}">${e.n}<small>${opis(i)[0]}</small></button>`).join('')}</div>`; },
-  skala() {
-    const L = EPOKI.map((e, i) => [e, i]).filter(([e]) => e.jm).sort((a, b) => a[0].jm - b[0].jm); st.L = L; const j = Math.max(0, L.findIndex(([, i]) => i === S.epoka));
-    return `<h2>Mikro i makro</h2><label class="sw"><span class="o"><b id="sk-n"></b><output id="sk-o"></output></span><input id="sk" type="range" min="0" max="${L.length - 1}" step="1" value="${j}"></label><h3 id="prop-h">Niewiarygodne proporcje atomu</h3><p>Niech jądro atomu ma rozmiar:</p><div class="zakl siatka">${WZORCE.map((w, i) => `<button data-wz="${i}" aria-pressed="${w === st.wz}">${w.n}</button>`).join('')}</div><canvas id="prop" aria-label="Rysunek proporcji atomu"></canvas><label class="sw"><span class="o"><b>Od jądra do elektronu</b><output id="zb-o"></output></span><input id="zb" type="range" min="0" max="1" step=".005" value="${st.zb}"></label><p id="prop-t"></p><p class="cichy">Średnica protonu: 1,68 fm. Średnica atomu wodoru: 0,24 nm (promień van der Waalsa). Atom nie ma ostrej granicy, więc wynik jest przybliżony.</p>`;
-  },
-  pomoc() { return `<h2>Pomoc i ustawienia</h2><button id="lewa" class="prze" aria-pressed="${st.lewa}"><span>Przyciski kamery po lewej</span><i></i></button><dl><dt>Obrót</dt><dd>jeden palec lub mysz</dd><dt>Przybliżenie</dt><dd>dwa palce, kółko, + i −</dd><dt>Jednym palcem</dt><dd>dotknij dwa razy, przytrzymaj i przesuń</dd><dt>Tempo i wstecz</dt><dd>przytrzymaj Play i przesuń</dd><dt>Więcej miejsca</dt><dd>zsuń dolny panel</dd><dt>Przesunięcie</dt><dd>dwa palce, prawy przycisk</dd><dt>Fala</dt><dd>dotknij pustej przestrzeni</dd><dt>Klawisze</dt><dd>spacja, strzałki, +, −, E</dd></dl><h3>O aplikacji</h3><p>Chronoverse 3D %WERSJA%. Producent: karlbyte. Inspiracją był film „Photon” Normana Leto z 2017 roku. Aplikacja jest samodzielnym projektem, nie zawiera materiałów z filmu i nie jest z nim powiązana.</p><p class="cichy">Sceny są ilustracją, nie symulacją naukową, a rozmiary często są ściśnięte. Wyjątki: kosmiczna sieć, wiek, temperatura i rozszerzanie przestrzeni są liczone ze wzorów. Obraz Ziemi: NASA. Granice lądów: Natural Earth. Pliki przez three-globe (MIT).</p>`; },
-};
-function panel(n, dol) {
-  $('arkusz').style.transform = '';
-  if (n === st.panel && !dol) n = null; st.panel = n; $('arkusz').hidden = !n; document.body.classList.toggle('ark', !!n); document.body.classList.toggle('ark-skala', n === 'skala'); if (n) { $('tresc').innerHTML = TR[n](); $('arkusz').scrollTop = 0; karta(null); }
-  for (const k of ['opis', 'ster', 'epoki', 'skala', 'pomoc', 'tempo']) $('b-' + k).setAttribute('aria-expanded', k === n); if (n === 'ster') odczyty(); if (n === 'skala') { skalaRys(); if (dol) $('prop-h').scrollIntoView(); } if (n === 'epoki') $('tresc').querySelector('[aria-current=true]').scrollIntoView({ block: 'center' }); uklad(); opisz(true);
+// ---------- czynność w scenie ----------
+const ak = $('akcja');
+function rysujAkcje() {
+  const e = w.e, a = e.akcja; let t = '';
+  if (a?.typ === 'wybor') t = `<div class="seg" role="group" aria-label="${a.n}">${a.op.map((n, j) => `<button data-op="${j}">${n}</button>`).join('')}</div>`;
+  if (a?.typ === 'suwak') t = `<label class="suwak">${a.n}<output id="ak-o"></output><input type="range" id="ak-s" min="0" max="1" step="0.01"></label>`;
+  if (a?.typ === 'zdarzenie') t = `<button class="czyn" data-zd="1">${a.n}</button>`;
+  if (a?.typ === 'czas') t = `<label class="suwak">Czas w tej scenie<output></output><input type="range" id="ak-t" min="-0.45" max="0.45" step="0.005"></label><button class="czyn" data-film="1">${a.n}</button>`;
+  const p = e.przekroje?.[0]; if (p && a?.typ !== 'czas') t += `<button class="przekroj" data-prz="${p}">Przekrój: ${scena(p).n}${ik('dalej')}</button>`; else if (p) t += `<button class="przekroj" data-prz="${p}">${scena(p).n}${ik('dalej')}</button>`; else if (e.lab) t += `<button class="przekroj" data-lab="${e.lab}">Laboratorium${ik('dalej')}</button>`;
+  ak.innerHTML = t; stanAkcji();
 }
-for (const k of ['opis', 'ster', 'epoki', 'skala', 'pomoc', 'tempo']) $('b-' + k).onclick = () => panel(k); $('arkusz').querySelector('.x').onclick = () => panel(null);
-function odczyty() { for (const [k, , , , , f] of PAR) { const o = $('o-' + k); if (o) { o.textContent = f(S.par[k]); maluj($('p-' + k)); } } }
-function skalaRys() { const j = +$('sk').value, [e] = st.L[j]; $('sk-n').textContent = e.n; $('sk-o').textContent = opiszMetry(e.jm); $('zb-o').textContent = Math.round(st.zb * 100) + '%'; maluj($('sk')); maluj($('zb')); rysujProporcje($('prop'), st.wz, st.zb); const c = opiszMetry(chmura(st.wz.d)); $('prop-t').textContent = st.wz.n === 'Głowa ministra' ? `Jądro wielkości głowy ministra oznacza chmurę elektronową o średnicy około ${c}. To mniej więcej Trójmiasto z okolicą. Wszystko pomiędzy wypełnia sama fala elektronu.` : `${st.wz.n} jako jądro oznacza chmurę o średnicy około ${c}, czyli rozmiar ${st.wz.o}.`; }
-$('tresc').addEventListener('input', e => { const t = e.target; if (t.id === 'p-prz') { graj(false); S.u = st.prz + .2 + .6 * t.value; if (S.u >= st.prz + .799) S.u = st.prz + 1; if (S.u <= st.prz + .201) S.u = st.prz; st.reczny = 0; maluj(t); $('o-prz').textContent = Math.round(t.value * 100) + '%'; } else if (t.dataset.par) { S.par[t.dataset.par] = +t.value; odczyty(); } else if (t.id === 'zb') { st.zb = +t.value; skalaRys(); } else if (t.id === 'sk') { const i = st.L[+t.value][1]; skalaRys(); skok(i); } });
-$('tresc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.skok) { skok(+b.dataset.skok); if (innerWidth < 900) panel(null); } else if (b.dataset.wz) { st.wz = WZORCE[+b.dataset.wz]; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); skalaRys(); } else if (b.dataset.rodz) { S.przem = +b.dataset.rodz; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); tik(6); } else if (b.dataset.graj) { const d = +b.dataset.graj, i = st.prz; if (d > 0 && S.u > i + .9) S.u = i; if (d < 0 && S.u < i + .1) S.u = i + 1; graj(true, d > 0 ? i + 1 : i, d); } else if (b.dataset.zak) { st.zakl = b.dataset.zak; $('tresc').innerHTML = TR.ster(); odczyty(); uklad(); przemiana(); } else if (b.dataset.tempo) { ustTempo(+b.dataset.tempo); tik(8); } else if (b.id === 'lewa') { st.lewa = !st.lewa; sch('lewa', st.lewa ? 1 : 0); lewa(); b.setAttribute('aria-pressed', st.lewa); } else if (b.id === 'p-imp') { S.impuls = [0, 0, 0, 0]; dz.impuls(1.4); } else if (b.id === 'p-res') { Object.assign(S.par, DOM); S.suw[S.epoka] = EPOKI[S.epoka].suw.d; $('tresc').innerHTML = TR.ster(); odczyty(); setTimeout(odczyty, 80); opisz(true); } });
-$('b-dzwiek').onclick = () => { const t = !dz.gra; if (dz.wlacz(t)) $('b-dzwiek').setAttribute('aria-pressed', t); };
-
-// --- odczyty ---
-let ostE = -1, ostCz = '', ostPrz = -1;
-function przemiana() { // w trakcie przejścia pod nazwą epoki widać, co w co się zmienia
-  const a = Math.floor(S.u), f = S.u - a, w = f > .26 && f < .74 && a + 1 < N ? a + 1 : 0; if (w !== ostPrz) { ostPrz = w; const x = w ? EPOKI[w] : EPOKI[S.epoka]; $('skrot').textContent = w ? 'Przemiana: ' + x.przOp : x.kr; $('skrot').classList.toggle('prz', !!w); }
-  const s = $('p-prz'); if (s && !s.matches(':active')) { const i = st.prz; s.value = cl((S.u - i - .2) / .6, 0, 1); maluj(s); $('o-prz').textContent = Math.round(s.value * 100) + '%'; }
+function stanAkcji() {
+  const e = w.e, a = e.akcja; if (!a) return; if (a.typ === 'wybor') { const j = O.opcja(e, st); for (const b of ak.querySelectorAll('[data-op]')) b.setAttribute('aria-pressed', String(+b.dataset.op === j)); }
+  if (a.typ === 'suwak') { const v = st.wyb[e.id] ?? a.d, s = $('ak-s'); if (document.activeElement !== s) s.value = v; s.style.setProperty('--f', v * 100 + '%'); txt($('ak-o'), a.etykiety ? a.etykiety.find(x => v < x[0])[1] : `${a.a} – ${a.b}`); }
+  if (a.typ === 'zdarzenie') txt(ak.querySelector('[data-zd]'), S.q < 900 && S.q > .05 ? 'Powtórz' : a.n); if (a.typ === 'czas') { const s = $('ak-t'), k = st.u - O.aktywna(st.u); s.value = k; s.style.setProperty('--f', (cl(k, -.45, .45) + .45) / .9 * 100 + '%'); }
 }
-function opisz(wym) {
-  const t = naLata(S.u, EPOKI), i = S.epoka, e = EPOKI[i], [a, b] = opiszCzas(t); if (a + b !== ostCz) { ostCz = a + b; $('czas').children[0].textContent = a; $('czas').children[1].textContent = b; }
-  if (i !== ostE || wym) {
-    const zm = i !== ostE; ostE = i; $('nazwa').textContent = e.n; $('skrot').textContent = e.kr; ostPrz = -1; $('suw-n').textContent = e.suw.n; suw.step = e.suw.krok ? 1 / e.suw.krok : .01; suw.value = S.suw[i]; maluj(suw); $('suw-v').textContent = wart(); $('zdarz').lastElementChild.textContent = e.zd.n; if (zm && (st.reczny || st.gra)) tik(4); [...$('tasma').children].forEach((x, j) => x.setAttribute('aria-current', j === i));
-    if (zm) { karta(null); if (st.panel === 'opis' || (st.panel === 'ster' && (st.zakl !== 'prz' || Math.abs(S.u - st.prz - .5) > .55))) { $('tresc').innerHTML = TR[st.panel](); odczyty(); } if (st.panel === 'epoki') for (const x of $('tresc').querySelectorAll('[data-skok]')) x.setAttribute('aria-current', +x.dataset.skok === i); if (!document.body.classList.contains('wst')) try { history.replaceState(null, '', '#' + e.id); } catch {} } uklad();
+let reczna = '';
+const odpal = () => { S.q = 0; if (u.efekty) dz.efekt(); tik(14); };
+ak.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, i = O.aktywna(st.u); if (d.op) { st.wyb[w.e.id] = +d.op; reczna = w.e.id; stop(); pauza = false; if (w.e.akcja.pokaz) odpal(); else tik(6); } else if (d.zd) { stop(); pauza = false; odpal(); } else if (d.prz) przekroj(d.prz); else if (d.lab) labOtworz(d.lab); else if (d.film) { stop(); pauza = false; lot = { a: i - .45, b: i + .45, t: 0, s: 9 }; tik(6); } stanAkcji(); });
+ak.addEventListener('input', e => { const v = +e.target.value; if (e.target.id === 'ak-s') { st.wyb[w.e.id] = v; reczna = w.e.id; stop(); pauza = false; } if (e.target.id === 'ak-t') { stop(); pauza = false; lot = null; st.u = O.aktywna(st.u) + v; } stanAkcji(); });
+ak.addEventListener('change', zapis);
+
+// ---------- kamera ----------
+const P = new Map(), K = S.kam; let gest = null, klik = null, ostR = 0;
+const ruszono = () => { S.lot = 0; S.autor = 0; S.ruszona = true; if (wskN === 'obrot') { wsk(null); setTimeout(() => wsk('opis'), 9000); } };
+const przesun = (dx, dy) => { const m = S.d * S.tan[1] * 2 / cv.clientHeight; K.dc = K.dc.map((v, i) => cl(v - S.pr3[i] * dx * m + S.gr3[i] * dy * m, -3, 3)); };
+function kamera(k) { S.lot = 0; S.autor = 0; if (k === 'sr') return S.wycentruj(); S.ruszona = true; if (k === 'zb' || k === 'od') { K.dz *= k === 'zb' ? .75 : 1 / .75; S.granice(); } else { S.doO = K.o + (k === 'le' ? -.5 : .5); S.doP = K.p; S.lot = 1; } }
+function naPunkt(p) { const q = pozycja(p); if (q && Math.hypot(...q) > .3 && u.ruch) { S.autor = 0; S.ruszona = true; S.doO = Math.atan2(q[0], q[2]) + .2; S.doP = cl(Math.asin(q[1] / Math.hypot(...q)) * .5 + .15, -1, 1); S.lot = 1; } }
+cv.addEventListener('pointerdown', e => { if (pomiar) return; try { cv.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, [e.clientX, e.clientY]); S.trzyma = 1; K.vo = K.vp = 0; klik = P.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; gest = null; });
+cv.addEventListener('pointermove', e => {
+  const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (klik && Math.hypot(e.clientX - klik.x, e.clientY - klik.y) > 9) klik = null; if (klik) return; P.set(e.pointerId, [e.clientX, e.clientY]); ruszono();
+  if (P.size === 1) { if (e.shiftKey || e.buttons === 2) return przesun(dx, dy); const r = 3.4 / Math.min(cv.clientWidth, cv.clientHeight) * cl(K.z, .3, 1); K.o -= dx * r; K.p += dy * r; const t = performance.now(), d = Math.max(8, t - ostR) / 1000; ostR = t; K.vo = K.vo * .5 - dx * r / d * .5; K.vp = K.vp * .5 + dy * r / d * .5; }
+  else { const [a, b] = [...P.values()], g = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; if (gest) { K.dz *= gest.d / g.d; S.granice(); przesun(g.x - gest.x, g.y - gest.y); } gest = g; }
+});
+const puszcz = e => { if (!P.delete(e.pointerId)) return; gest = null; if (!P.size) { S.trzyma = 0; if (performance.now() - ostR > 90 || !u.ruch) K.vo = K.vp = 0; } if (klik && e.type === 'pointerup') dotyk(klik.x, klik.y); klik = null; };
+cv.addEventListener('pointerup', puszcz); cv.addEventListener('pointercancel', puszcz); cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); K.dz *= Math.exp(cl(e.deltaY, -120, 120) * .0016); S.granice(); S.autor = 0; S.ruszona = true; }, { passive: false });
+function dotyk(x, y) { // obiekt -> opis; tło: zamknij kartę, potem schowaj sterowanie; przy schowanym zawsze przywróć
+  if (start || pomiar) return; if (B.classList.contains('czysto')) return B.classList.remove('czysto'), A.zmierz(); if (panelN) return panel(null);
+  const h = S.traf(x, y), e = w.e; if (h) {
+    const j = e.pkt.findIndex(q => q[3] === h.o.id); stop(); tik(6); if (j >= 0) return karta(e.pkt[j][0], e.pkt[j][2], j);
+    if (h.o.id === 'ziemia') { const n = h.p, la = Math.asin(cl(n[1], -1, 1)) * 57.2958, lo = Math.atan2(n[0], n[2]) * 57.2958, f = v => Math.abs(v).toFixed(1).replace('.', ','), dzi = ['dzis', 'czlowiek'].includes(e.id); return karta('Ziemia', dzi ? `Wskazane miejsce: ${f(la)}° szerokości ${la < 0 ? 'południowej' : 'północnej'}, ${f(lo)}° długości ${lo < 0 ? 'zachodniej' : 'wschodniej'}.` : 'Lądy miały wtedy inny układ, dlatego dzisiejsze współrzędne tu nie pasują.'); }
+    if (h.o.id === 'teja') return karta('Teja', 'Hipotetyczne ciało wielkości małej planety.'); if (h.o.id === 'planetoida') return karta('Planetoida', 'Miała około 10 kilometrów średnicy. Tutaj jest mocno powiększona.'); if (h.o.id === 'gwiazda') return karta('Gwiazda', e.co); if (h.o.id.startsWith('pl')) return karta('Młoda planeta', 'Zbiera materię ze swojej orbity. Im bliżej Słońca, tym szybciej krąży.');
   }
-  const d = $('dane'); if (d) { const x = 1 / skalaA(t), n = Math.floor(Math.log10(x)); d.innerHTML = `<dt>Wiek wszechświata</dt><dd>${opiszCzas(Math.min(t, 1.1e9))[0] && (t > 1.1e9 ? (t / 1e9).toFixed(2).replace('.', ',') + ' mld lat' : a)}</dd><dt>Temperatura kosmosu</dt><dd>${opiszTemp(temperatura(t))}</dd><dt>Odległości względem dzisiejszych</dt><dd>${t > DZIS + 1e8 ? (x > 1e-3 ? (1 / x).toFixed(1).replace('.', ',') + ' razy większe' : 'niewyobrażalnie większe') : x < 1.02 ? 'takie same' : x < 1e5 ? Math.round(x < 100 ? x * 10 : x) / (x < 100 ? 10 : 1) + ' razy mniejsze'.replace('.', ',') : t * 3.15e7 < 1e-32 ? 'nie wiadomo' : 'ok. ' + potega(n) + ' razy mniejsze'}</dd><dt>W rocznym kalendarzu kosmosu</dt><dd>${kalendarz(t)}</dd>`.replace(/(\d)\.(\d) razy/, '$1,$2 razy'); }
-  const m = $('miarka'); if (e.jm && Math.abs(S.u - i) < .3) { const px = S.d * S.tan[1] * 2 / cv.clientHeight * e.jm, w = okraglo(px * 96); m.style.visibility = ''; m.children[0].style.width = (w / px).toFixed(0) + 'px'; m.children[1].textContent = opiszMetry(w * 1.0001); } else m.style.visibility = 'hidden';
-  $('kompas').firstElementChild.style.transform = `rotate(${(S.kam.o * 57.2958).toFixed(1)}deg)`; document.body.classList.toggle('lekko', S.poziom >= 3);
-  przemiana(); dz.stroj(S.u, N - 1);
+  if (!$('karta').hidden) return karta(null); B.classList.add('czysto'); A.zmierz();
 }
-function uklad() {
-  const h = innerHeight, d = st.dok = $('dok').offsetHeight; document.documentElement.style.setProperty('--dok', d + 'px'); const sz = innerWidth >= 900, ark = !$('arkusz').hidden;
-  const dol = h - d - (ark && !sz ? $('arkusz').offsetHeight : 0), gora = sz ? 40 : h < 520 ? 10 : 84, sr = document.body.classList.contains('wst') ? h * .4 : (gora + Math.max(gora + 60, dol)) / 2; S.celPrz = [ark && sz ? 400 / innerWidth : 0, 1 - 2 * sr / h];
-}
-addEventListener('resize', uklad);
-const lewa = () => document.body.classList.toggle('lewa', st.lewa); st.lewa = sch('lewa') === '1'; lewa();
-function zwin(t) { document.body.classList.toggle('zwin', t); $('zwin').setAttribute('aria-expanded', !t); uklad(); }
-// pociągnięcie uchwytu: dolny panel się zwija, arkusz się zamyka
-function ciagnij(el, ruch, koniec) { let y = null, t = 0; el.addEventListener('pointerdown', e => { y = e.clientY; t = 0; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', e => { if (y !== null) { t = e.clientY - y; ruch(t); } }); const k = e => { if (y === null) return; y = null; koniec(e.type === 'pointerup' ? t : 0); }; el.addEventListener('pointerup', k); el.addEventListener('pointercancel', k); }
-ciagnij($('zwin'), () => {}, t => { const c = document.body.classList.contains('zwin'); if (Math.abs(t) < 8) zwin(!c); else zwin(t > 0); tik(8); }); $('zwin').addEventListener('click', e => { if (!e.detail) zwin(!document.body.classList.contains('zwin')); });
-ciagnij($('arkusz').querySelector('.uchwyt'), t => { $('arkusz').style.transform = `translateY(${Math.max(0, t)}px)`; }, t => { if (t > 60) panel(null); else $('arkusz').style.transform = ''; });
-// przeciąganie suwaka w panelu odsłania scenę
-document.addEventListener('pointerdown', e => { const l = e.target.closest?.('#arkusz .sw'); if (l && e.target.dataset.par) { l.classList.add('trzymany'); $('arkusz').classList.add('podglad'); } });
-for (const z of ['pointerup', 'pointercancel']) document.addEventListener(z, () => { $('arkusz').classList.remove('podglad'); document.querySelector('.trzymany')?.classList.remove('trzymany'); });
-// podczas odtwarzania przyciski po chwili znikają, dotknięcie je przywraca
-let ruch = performance.now(), obudz = 0; const kino = t => { if (t !== document.body.classList.contains('kino')) document.body.classList.toggle('kino', t); };
-for (const z of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'focusin']) addEventListener(z, e => { ruch = performance.now(); if (document.body.classList.contains('kino')) { kino(false); if (z === 'pointerdown' && e.target === cv) obudz = ruch; } }, { capture: true, passive: true });
-addEventListener('keydown', e => { if (e.target.matches('input')) return; const k = e.key; if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); graj(!st.gra); } else if (k === 'ArrowRight') $('t-next').click(); else if (k === 'ArrowLeft') $('t-prev').click(); else if (k === '+' || k === '=') zoom(.8); else if (k === '-') zoom(1.25); else if (k === 'e' || k === 'E') odpal(); else if (k === 'Escape') { panel(null); karta(null); } });
+addEventListener('keydown', e => { if (e.target.closest?.('input,select,textarea') || e.ctrlKey || e.metaKey) { if (e.key === 'Escape') wstecz(); return; } const k = e.key; if (k === 'Escape') return void wstecz(); if (start || panelN) return; if (k === ' ' && !e.target.closest('button,summary')) { e.preventDefault(); lab.s ? $('lab').querySelector('[data-graj]')?.click() : $('t-play').click(); } else if (k === '+' || k === '=') kamera('zb'); else if (k === '-') kamera('od'); else if (k === 'ArrowLeft') kamera('le'); else if (k === 'ArrowRight') kamera('pr'); else if (k === 'ArrowUp' || k === 'ArrowDown') { K.p += k === 'ArrowUp' ? .15 : -.15; S.autor = 0; S.ruszona = true; } else if (k === '0') S.wycentruj(); else return; B.classList.remove('czysto'); });
+// Wstecz: karta, panel, laboratorium, przekrój, schowane sterowanie, ekran startowy, a dopiero potem wyjście.
+function wstecz() { if (pomiar) return pomiarKoniec(true), true; if (!$('karta').hidden) return karta(null), true; if (panelN) return panel(null), true; if (lab.s) return labZamknij(), true; if (B.classList.contains('czysto')) return B.classList.remove('czysto'), A.zmierz(), true; if (st.przekroj) return przekroj(null), true; if (!start) return naStart(), true; return false; }
+window.chronoWstecz = wstecz;
 
-// --- start i pętla ---
-graj(false);
-const zHash = () => EPOKI.findIndex(e => '#' + e.id === location.hash);
-function wejdz(auto) { $('wstep').classList.add('out'); document.body.classList.remove('wst'); setTimeout(() => $('wstep').remove(), 800); uklad(); if (auto) graj(true); }
-$('start').onclick = () => wejdz(true); $('swoboda').onclick = () => wejdz(false); document.body.classList.add('wst');
-addEventListener('hashchange', () => { const i = zHash(); if (i >= 0 && i !== S.epoka) skok(i); });
-let pop = 0;
-function klatka(dt) {
-  if (st.lot) { st.lot.t += dt / 1.7; const t = cl(st.lot.t, 0, 1), m = t * t * (3 - 2 * t); S.u = st.lot.a + (st.lot.b - st.lot.a) * m; if (t >= 1) { S.u = st.lot.b; st.lot = null; } }
-  else if (st.gra) { const k = Math.abs(S.u - S.epoka) * 2; S.u = cl(S.u + dt * (st.cel != null && st.szybko === null ? Math.abs(tempo()) * st.kierP : tempo()) * (.065 + .15 * k), 0, N - 1); if (st.cel != null && (st.kierP > 0 ? S.u >= st.cel : S.u <= st.cel)) { S.u = st.cel; graj(false); } if (st.szybko === null && ((S.u >= N - 1 && st.tempo > 0) || (S.u <= 0 && st.tempo < 0))) graj(false); }
-  if (performance.now() - st.reczny > 1400 || st.lot || st.gra) os.scrollLeft = S.u * KROK;
-  kino(st.gra && st.szybko === null && !st.panel && $('karta').hidden && performance.now() - ruch > 5000);
-  S.krok(dt, tempo()); opisz(); S.rysuj(); punkty();
+// ---------- etykiety w przestrzeni, najwyżej trzy ----------
+const wezl = $('punkty'); let pktE = null, pktB = [];
+const pozycja = p => { const q = p[1]; if (q === 'neutron') return [1.15, -.62, .30]; if (q === 'ksiezyc') return (S.obiekty || []).find(o => o.id === 'ksiezyc')?.p || null; return q; };
+function etykiety() {
+  const e = w.e; if (e !== pktE) { pktE = e; wezl.innerHTML = e.pkt.map((p, j) => `<button data-j="${j}" hidden><span>${p[0]}</span></button>`).join(''); pktB = [...wezl.children]; }
+  const wid = !start && !lab.s && !pomiar && S.jasn > .6 && w.ciemno < .3 && S.gotoweId === e.id, kula = (S.obiekty || []).some(o => o.id === 'ziemia'), zaj = []; let ile = 0;
+  for (const j of e.pkt.map((_, j) => j).sort((a, b) => (b === wybr) - (a === wybr) || a - b)) {
+    const p = e.pkt[j], b = pktB[j], poz = wid && !(p[4] > w.S) && pozycja(p), q = poz && S.rzut(poz); let ok = q && ile < 3 && q[2] > .05 && q[0] > 24 && q[1] > 100 && q[1] < gr.d - 20 && q[0] > gr.l + 8 && q[0] < gr.r - 30;
+    if (ok && kula) { const l = Math.hypot(...poz); if (l < 1.3 && (poz[0] * S.oko[0] + poz[1] * S.oko[1] + poz[2] * S.oko[2]) / l < 1.02) ok = false; }
+    if (ok) { const sz = b.dataset.w ||= 44 + p[0].length * 8 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pismo') || 1); const lewo = q[0] + +sz > gr.r - 6, x = lewo ? Math.max(gr.l + 26, gr.r - 6 - sz) : q[0]; if (zaj.some(z => Math.abs(z[1] - q[1]) < 44 && x < z[0] + z[2] && z[0] < x + +sz)) ok = false; else { zaj.push([x, q[1], +sz]); ile++; b.style.transform = `translate(${x.toFixed(1)}px,${q[1].toFixed(1)}px)`; } }
+    if (b.hidden === !!ok) b.hidden = !ok; b.classList.toggle('wyb', j === wybr);
+  }
 }
-function petla(t) { const ms = t - pop; pop = t; if (!window.CHRONO.stop) { if (S.gl) { klatka(Math.min(.1, ms / 1000)); S.jakosc(ms); } requestAnimationFrame(petla); } }
-// przycisk „wstecz” w aplikacji na Androida: zamyka to, co otwarte; false oznacza, że nie było czego
-window.chronoWstecz = () => { if (!$('karta').hidden) { karta(null); return true; } if (st.panel) { panel(null); return true; } if (st.gra) { graj(false); return true; } return false; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { graj(false); if (dz.gra) dz.c.suspend(); } else if (dz.gra) dz.c.resume(); });
-window.CHRONO = { S, st, id: j => EPOKI[j] && EPOKI[j].id, klatka, skok, panel, stop: /test/.test(location.search) };
-const stan = d => {
-  if (d && typeof d.u === 'number') { S.u = cl(d.u, 0, N - 1); Object.assign(S.par, d.par || {}); if (Array.isArray(d.suw) && d.suw.length === N) S.suw = d.suw; wejdz(false); } else { const i = zHash(); if (i >= 0) { S.u = i; wejdz(false); } }
-  let ok = false; try { ok = S.start(); } catch (x) { console.error(x.message); S.gl = null; ok = false; } if (!ok) { document.body.insertAdjacentHTML('beforeend', '<p id="blad">Ta przeglądarka nie uruchomiła grafiki 3D (WebGL2). Oś czasu, opisy i karta skali działają dalej. Pełny widok zobaczysz w aktualnej przeglądarce Chrome, Edge, Firefox lub Safari.</p>'); setInterval(() => { S.krok(.1, 1); if (st.lot) { S.u = st.lot.b; st.lot = null; } if (st.gra) S.u = cl(S.u + .012 * tempo(), 0, N - 1); if (performance.now() - st.reczny > 1400) os.scrollLeft = S.u * KROK; opisz(); }, 100); }
-  S.krok(.001, 1); opisz(true); S.rysuj(); console.log('CHRONO gotowe: ' + (ok ? 'webgl2, hdr=' + S.hdr + ', ' + S.W + 'x' + S.H : 'bez grafiki 3D')); os.scrollLeft = S.u * KROK; if (ok) requestAnimationFrame(petla);
-};
-const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ u: S.u, par: S.par, suw: S.suw })); if (hot && hot.ready) hot.ready(stan); else stan(hot && hot.data);
+wezl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const j = +b.dataset.j, p = pktE.pkt[j]; stop(); tik(6); karta(p[0], p[2], j); naPunkt(p); });
+
+// ---------- opis na ekranie ----------
+let gr = { l: 0, r: 0, d: 0, g: 0 }, wymiary = '';
+function uklad() { // wolna część ekranu: tam ustawia się środek sceny
+  const k = innerWidth + 'x' + innerHeight; if (k === wymiary && !panelN) return; const bylo2 = wymiary; wymiary = k; const W = innerWidth, H = innerHeight, d = lab.s ? $('lab') : $('dok'), r = start || B.classList.contains('czysto') ? null : d.getBoundingClientRect(), bok = W >= 720, a = panelN && !start ? $('arkusz').getBoundingClientRect() : null;
+  gr = start ? { l: 0, r: W, g: H * .12, d: H * .70 } : bok ? { l: r ? r.right : 0, r: a ? a.left : W, g: 0, d: H } : { l: 0, r: W, g: r ? 64 : 0, d: r ? r.top + 24 : H }; if (a && !bok) gr.d = Math.min(gr.d, Math.max(a.top, H * .3)); document.documentElement.style.setProperty('--dok', (r ? H - r.top - 20 : 12) + 'px');
+  const cx = (gr.l + gr.r) / 2, cy = (gr.g + gr.d) / 2; S.celPrz = [cx / W * 2 - 1, 1 - cy / H * 2]; S.wolne = [Math.max(120, gr.r - gr.l), Math.max(120, gr.d - gr.g)]; if (!bylo2) S.przes = S.celPrz; for (const b of pktB) delete b.dataset.w;
+}
+const IKP = { play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', stop: '<svg viewBox="0 0 24 24"><path d="M6.500 5H10v14H6.500zM14 5h3.500v14H14z"/></svg>' };
+function opisz() {
+  if (start || lab.s) return; const e = w.e, kl = e.id + zap.zakladki.length; if (kl !== klucz) { const nowa = !klucz.startsWith(e.id); klucz = kl; $('b-zakl').setAttribute('aria-pressed', String(zap.zakladki.includes(e.id))); $('nazwa').textContent = e.n; rysujAkcje(); if (nowa) { karta(null); if (panelN === 'opis') panel('opis'); } A.zmierz(); }
+  txt($('czas').firstElementChild, w.data[0]); txt($('czas').lastElementChild, w.data[1] || '');
+  const et = e.id === 'zycie-gwiazdy' ? ' • Etap: ' + gwiazda(w.S > .5, S.q).etap : ''; txt($('typ'), `${RODZAJE[e.rodzaj]}${e.podst === 'fikcja' ? '' : ' • ' + PODSTAWY[e.podst][0]}${et}`); $('typ').classList.toggle('fikcja', e.podst === 'fikcja');
+  const nap = !st.przekroj && st.tryb === 'podroz' && (st.gra || pauza) ? O.napis(st.u).t : w.zd; if ($('zdanie').textContent !== nap) { $('zdanie').textContent = nap; if (st.gra) $('dok').firstElementChild.scrollTop = 0; }
+  const l = poX(cl(st.u, 0, N - 1)); $('galka').style.left = l + '%'; if (ciag) { $('dymek').style.left = cl(l, 22, 78) + '%'; txt($('dymek').firstElementChild, w.e.n); txt($('dymek').lastElementChild, w.data[0] + ' • ' + ROZDZIALY[OS[w.i].roz]); }
+  const r = OS[w.i].roz; if ($('tor').dataset.r !== String(r)) { $('tor').dataset.r = r; for (const x of $('tor').children) x.classList.toggle('tu', +x.dataset.r === r); } if (os.getAttribute('aria-valuenow') !== String(w.i)) os.setAttribute('aria-valuenow', w.i); const vt = `${OS[w.i].n}, ${w.czas ? w.data[0] : 'przekrój: ' + e.n}`; if (os.getAttribute('aria-valuetext') !== vt) os.setAttribute('aria-valuetext', vt);
+  const pl = st.gra ? 'stop' : 'play'; if ($('t-play').dataset.s !== pl) { $('t-play').dataset.s = pl; $('t-play').innerHTML = IKP[pl]; $('t-play').setAttribute('aria-label', st.gra ? 'Pauza' : 'Odtwórz podróż'); }
+  txt($('tempo-v'), 'Tempo ' + String(st.tempo).replace('.', ',') + '×'); const tr = 'Tryb: ' + (st.tryb === 'podroz' ? st.trasa === 'skrot' ? 'Podróż, skrót' : 'Podróż' : 'Eksploracja'); if ($('tryb-v').parentNode.getAttribute('aria-label') !== tr) $('tryb-v').parentNode.setAttribute('aria-label', tr);
+  const bp = $('b-powrot'); if (bp.hidden !== !st.przekroj) bp.hidden = !st.przekroj; if (st.przekroj) txt(bp.lastElementChild, 'Wróć: ' + w.powrot.n); if ($('b-wycentruj').hidden !== !S.ruszona) $('b-wycentruj').hidden = !S.ruszona; stanAkcji();
+}
+
+// ---------- jedna pętla ----------
+let eAkt = null, odKiedy = 0, gotT = 0, nastG = null;
+const GAL = () => ({ e: scena('galaktyka'), S: .5, op: 0, ciemno: 0 });
+function klatka(dt) {
+  if (pomiar) pomiarKrok(dt);
+  if (!start && !lab.s && st.gra && !panelN) { // podróż stoi, gdy czytasz panel
+    if (S.gotowe || !S.gl) { const n = O.napis(st.u); if (u.lektor && mowione !== n.klucz) { mowione = n.klucz; lek.od = performance.now(); lek.mow((n.nr ? '' : OS[n.i].n + '. ') + n.t, st.tempo); } const czeka = u.lektor && lek.mowi && performance.now() - lek.od < n.s * 3000 / st.tempo + 4000, r = O.krokTrasy(st, dt, czeka); st.u = r.u; if (r.koniec) { graj(false); komunikat('To koniec trasy. Możesz wrócić do dowolnej sceny.'); } }
+  } else if (lek.mowi && panelN) { lek.stop(); mowione = ''; }
+  if (lot) { lot.t += dt; const f = Math.min(1, lot.t / lot.s); st.u = lot.a + (lot.b - lot.a) * f; if (f >= 1) lot = null; }
+  w = start && !pomiar ? GAL() : pomiar ? pomiar.w() : A.widok(); const e = w.e;
+  if (e !== eAkt) { // cięcie do nowej sceny
+    if (!odKiedy) odKiedy = performance.now(); if (!ciag || performance.now() - odKiedy > 140 || S.e !== e) { if (S.cel2 !== e) { S.cel2 = e; odKiedy = performance.now(); } }
+    if (!ciag || performance.now() - odKiedy > 110) { const bylP = eAkt; eAkt = e; odKiedy = 0; S.wejdz(e, !bylP); S.q = 1e3; if (reczna !== e.id && !lab.s) delete st.wyb[e.id]; if (e.auto && u.ruch && !lab.s) S.q = 0; if (lab.s) S.q = lab.s.q; if (doPrzywr) { if (!powrE || powrE === e.id) S.przywroc(doPrzywr); doPrzywr = null; powrE = null; } S.x0 = w.op || 0; if (S.gl) S.przygotuj(e).then(ok => { if (ok) gotT = performance.now(); }).catch(x => console.error('CHRONO scena ' + e.id + ': ' + x.message)); nastG = null; reczna = ''; druga = false; }
+  } else { odKiedy = 0; if (doPrzywr) { S.przywroc(doPrzywr); doPrzywr = null; powrE = null; } }
+  if (st.gra && !start && e.akcja?.pokaz && e.t && w.k >= 0 && !druga && eAkt === e) { druga = true; if (S.gotowe) { st.wyb[e.id] = 1; S.q = 0; w = A.widok(); } }
+  if (!start && !lab.s && !pomiar) w.S = O.obrazS(w, S.q); uklad();
+  if (S.gl) { const stoi = lab.s ? !lab.s.gra && lab.s.id !== 'ekspansja' : !start && pauza && !st.gra && S.q > (e.akcja?.czas || 14); S.krok(dt, stoi ? 0 : st.gra ? Math.max(1, st.tempo) : 1, { ...w, e: eAkt }); if (lab.s) lab.krok(S); S.rysuj({ ...w, e: eAkt, ciemno: e === eAkt ? w.ciemno : 1 }); }
+  if (S.gotowe && !nastG && performance.now() - gotT > 1400 && !start && !lab.s && !st.przekroj) { nastG = OS[Math.min(N - 1, w.i + 1)]; S.przygotuj(nastG, true); }
+  opisz(); etykiety(); if (u.tlo) dz.stroj(st.u, N);
+}
+let druga = false, pop = 0, rama = 0;
+function petla(t) { rama = requestAnimationFrame(petla); const ms = t - pop; pop = t; if (window.CHRONO.stop) return; if (pomiar && ms < 1000) pomiar.ms.push(ms); klatka(Math.min(.1, ms / 1000)); S.mierz(ms); if (t - ostW > 4000 && !start) { ostW = t; zapis(); } }
+const rusz = () => { cancelAnimationFrame(rama); rama = requestAnimationFrame(t => { pop = t; petla(t); }); };
+// W tle nic nie działa i nic się samo nie wznawia.
+function wTle(t) { tlo = t; if (t) { if (st.gra) { graj(false); pauza = true; } if (lab.s?.gra) { lab.s.gra = false; lab.rysuj(); } lek.stop(); zapis(); cancelAnimationFrame(rama); dz.wlacz(false); if (pomiar) pomiarKoniec(true); } else { rusz(); if (u.tlo && !start) dz.wlacz(true); if (panelN === 'dzwiek') A.odswiez(); } zyroWl(); }
+document.addEventListener('visibilitychange', () => wTle(document.hidden)); addEventListener('pagehide', zapis); addEventListener('resize', A.zmierz);
+
+// ---------- pomiar: 3 sceny po 30 s, obrót, zbliżenie i zmiana parametru ----------
+const PTR = ['gwiazdy', 'andromeda', 'mitoza'];
+function pomiarStart() { panel(null); karta(null); stop(); const m0 = performance.memory?.usedJSHeapSize; pomiar = { t: 0, ms: [], cz: [[], [], []], m0, poz: S.poziom, zakl: { ...st }, w() { const i = Math.min(2, Math.floor(this.t / 30)), f = (this.t % 30) / 30; return { e: scena(PTR[i]), S: i === 1 ? +(f > .5) : .5 + .5 * Math.sin(f * 6.283), op: 0, ciemno: 0 }; } }; B.classList.add('czysto'); A.zmierz(); komunikat('Pomiar trwa 90 sekund. Wstecz przerywa.'); }
+function pomiarKrok(dt) { const p = pomiar; p.t += dt; const i = Math.floor(p.t / 30); if (i > 2) return pomiarKoniec(false); p.cz[i].push(...p.ms); p.ms = []; const f = p.t % 30; S.autor = 0; S.lot = 0; K.o += dt * .6; K.dz = 1 - .35 * Math.sin(f / 30 * 6.283); if (S.q > 900) S.q = 0; }
+function pomiarKoniec(przerwany) { const p = pomiar; pomiar = null; B.classList.remove('czysto'); A.zmierz(); if (przerwany) return komunikat('Pomiar przerwany'); const kw = (a, q) => a.length ? a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) * q)] : 0, l = x => x.toFixed(1).replace('.', ','), m1 = performance.memory?.usedJSHeapSize; let gpu = ''; try { const x = S.gl.getExtension('WEBGL_debug_renderer_info'); gpu = x ? S.gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch {} A.wynikPomiaru = `CHRONOVERSE 3D ${A.wersja}\n${sys?.urzadzenie?.() || navigator.userAgent}\nUkład graficzny: ${gpu}\nObraz: ${S.W}×${S.H}, jakość: ${u.jakosc}, poziom ${p.poz} → ${S.poziom}\n` + PTR.map((id, i) => `${scena(id).n}: mediana ${l(kw(p.cz[i], .5))} ms, p95 ${l(kw(p.cz[i], .95))} ms, klatek ${p.cz[i].length}`).join('\n') + (m1 ? `\nPamięć skryptu: ${l(p.m0 / 1e6)} → ${l(m1 / 1e6)} MB` : '') + `\nStart aplikacji: ${Math.round(tStart)} ms`; console.log('CHRONO pomiar: ' + A.wynikPomiaru.replace(/\n/g, ' | ')); panel('pomiar'); }
+
+// ---------- start ----------
+let tStart = 0; window.CHRONO = { S, st, A, O, lab, panel, klatka, skok, przekroj, graj, dotyk, wstecz, labOtworz, pomiarStart, scena, get w() { return w; }, get start() { return start; }, get pauza() { return pauza; }, stop: test };
+(async () => {
+  let ok = false; try { ok = S.start(); } catch (x) { console.error('CHRONO start: ' + x.message); } S.ustawJakosc(u.jakosc); zastosuj(); opisStart(); if (!ok) { $('kurtyna').textContent = 'Ten telefon nie uruchomił grafiki 3D. Zaktualizuj Android System WebView i otwórz aplikację ponownie.'; return; }
+  try { klatka(.001); await new Promise(r => setTimeout(r, 0)); klatka(.001); } catch (x) { console.error('CHRONO klatka: ' + x.message); } tStart = performance.now(); console.log(`CHRONO gotowe: webgl2, hdr=${S.hdr}, ${S.W}x${S.H}, ${Math.round(tStart)} ms`); $('kurtyna').classList.add('nie'); setTimeout(() => $('kurtyna').remove(), 600); rusz();
+})();

@@ -47,7 +47,7 @@ M.las = q => {
 };
 // ----- stromatolity -----
 M.stromatolity = q => {
-  const s = new Siatka(), r = los(37), N = [14, 22, 32][q], n = [22, 40, 60][q]; let k = 0; const M2 = [[.55, 1.05, .34], [-.35, 1.35, .24], [1.15, .45, .26]];
+  const s = new Siatka(), r = los(37), N = [14, 22, 32][q], n = [20, 32, 46][q]; let k = 0; const M2 = [[.55, 1.05, .34], [-.35, 1.35, .24], [1.15, .45, .26]];
   while (k < N) { let x, z, R; if (k < M2.length) [x, z, R] = M2[k]; else { const a = r() * 2 * PI, D = .9 + 3.2 * sqrt(r()); x = cos(a) * D; z = sin(a) * D; R = .12 + .22 * r(); } k++; const y = teren(x, z) - .04, H = R * (.75 + .6 * r()), f = r() * 9;
     s.pow(n, n * .9, (u, w) => { const t = u * PI * .56, a = -w * 2 * PI, g = 1 + .10 * (vn(cos(a) * 2 + f, sin(a) * 2, u * 3) - .5) * 2 + .022 * sin(u * 70 + vn(cos(a) * 2, sin(a) * 2, f) * 3); return [x + sin(t) * cos(a) * R * g, y + cos(t) * H * g, z + sin(t) * sin(a) * R * g]; },
       (u, w) => { const b = .5 + .5 * sin(u * 70 + vn(cos(-w * 2 * PI) * 2, sin(-w * 2 * PI) * 2, f) * 3), zi = ss(.35, 0, u); return [...mk(mk([.34, .22, .16], [.66, .50, .36], b), [.22, .36, .22], zi * .65), .25]; }); }
@@ -78,7 +78,7 @@ M.ocean = q => {
 // ----- kora mózgowa: wzór bruzd zgodny z funkcją krawedz() w shaderze -----
 export function kora(d) { const b = d[0] < 0 ? -1 : 1, e = [abs(d[0]), d[1], d[2]], w = i => e[i] * 2.1 + .55 * sin(e[(i + 1) % 3] * 3.1 + [1, 2, .5][i]) + 3, f = sin(15 * vn(w(0), w(1), w(2))) ** 2, p = [.98, .86, 1.28].map((x, i) => d[i] * x * (1 - .085 * (1 - ss(0, .75, f)))); if (p[1] < -.1) p[1] = -.1 + (p[1] + .1) * .62; p[0] += b * .05; return [p, f]; }
 M.mozg = q => {
-  const s = new Siatka(), n = [90, 150, 220][q];
+  const s = new Siatka(), n = [90, 150, 200][q];
   for (const b of [-1, 1]) s.pow(n, n * .75, (u, w) => { const t = u * PI, a = (w - .5) * PI; return kora([b * sin(t) * cos(a) + b * 1e-4, sin(t) * sin(a) * b, cos(t)].map((x, i) => i === 1 ? x * b : x))[0]; }, (u, w) => { const t = u * PI, a = (w - .5) * PI, f = kora([b * sin(t) * cos(a) + b * 1e-4, sin(t) * sin(a), cos(t)])[1]; return [...mk([.34, .19, .24], [.80, .60, .60], ss(.0, .6, f)), .30]; });
   for (const b of [-1, 1]) s.kula([b * .24, -.52, -.80], [.36, .25, .33], (u, w) => { const k = .62 + .38 * abs(sin(u * 46)); return [.66 * k, .45 * k, .46 * k, .25]; }, [0, 0, 0, 0], [16, 26, 40][q]);
   s.rura([0, -.42, -.36], [0, -1.18, -.62], .17, .10, [.68, .50, .48, .2], [0, 0, 0, 0], 14, null, 5); return s.gotowe();

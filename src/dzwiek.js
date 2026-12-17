@@ -11,5 +11,6 @@ export class Dzwiek {
     if (!this.c) return false; if (tak) this.c.resume(); this.w.gain.setTargetAtTime(tak ? .22 : 0, this.c.currentTime, .5); this.gra = tak; return true;
   }
   stroj(u, n) { if (!this.gra) return; const t = this.c.currentTime, x = u / n, b = 110 * Math.pow(.5, x * 1.2); for (const [o, r] of this.o) o.frequency.setTargetAtTime(b * r, t, .4); this.f.frequency.setTargetAtTime(1500 - 1100 * Math.sin(x * 3.1), t, .4); this.n.gain.setTargetAtTime(.1 + .7 * Math.pow(1 - x, 2), t, .4); }
-  impuls(m = 1) { if (!this.gra) return; const c = this.c, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.setValueAtTime(180 * m, t); o.frequency.exponentialRampToValueAtTime(38, t + 1.1); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.4); o.connect(g); g.connect(this.w); o.start(); o.stop(t + 1.5); }
+  // Krótki dźwięk zdarzenia. Działa niezależnie od tła.
+  efekt() { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { const c = this.e ||= new C(); c.resume(); const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(48, t + .9); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .03); g.gain.exponentialRampToValueAtTime(.0005, t + 1.1); o.connect(g); g.connect(c.destination); o.start(); o.stop(t + 1.2); } catch {} }
 }

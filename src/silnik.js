@@ -94,7 +94,7 @@ export class Silnik {
   }
   wycentruj() { const e = this.scenaK, k = this.kam; k.dz = 1; k.dc = [0, 0, 0]; this.doO = e.kam[0]; this.doP = e.kam[1]; this.lot = 1; this.ruszona = false; this.autor = this.par.ruch ? 1 : 0; this.zyro = [0, 0]; }
   granice() { const e = this.scenaK.kam, b = this.bazaD(this.scenaK); this.kam.dz = cl(this.kam.dz, e[3] / b, e[4] * (b / e[2]) / b); }
-  bazaD(e) { const a = this.cv.clientWidth / Math.max(1, this.cv.clientHeight); return e.kam[2] * (e.ter || e.siatka === 'ocean' ? 1 : Math.max(1, (e.slon || ZIEMIE.includes(e.nr) ? .76 : .92) / a)); }
+  bazaD(e) { const H = Math.max(1, this.cv.clientHeight), [fw, fh] = this.wolne || [this.cv.clientWidth, H]; return e.kam[2] * (e.ter || e.siatka === 'ocean' ? 1 : Math.max(1, (e.slon || ZIEMIE.includes(e.nr) ? .76 : .92) / (fw / H), .62 / (fh / H))); }
   macierze(e) {
     const k = this.kam, as = this.cv.clientWidth / Math.max(1, this.cv.clientHeight); this.d = this.bazaD(e) * k.z; const p = cl(k.p + this.zyro[1], e.minP ?? -1.5, 1.5), o = k.o + this.zyro[0], c = Math.cos(p), w = [c * Math.sin(o), Math.sin(p), c * Math.cos(o)], E = this.oko = w.map((x, i) => x * this.d + k.cel[i]), r = this.pr3 = norm(cross([0, 1, 0], w)), up = this.gr3 = cross(w, r);
     const V = this.V = [r[0], up[0], w[0], 0, r[1], up[1], w[1], 0, r[2], up[2], w[2], 0, -dot(r, E), -dot(up, E), -dot(w, E), 1], t = 1 / Math.tan(FOV / 2), N = .03, F = 80; this.tan = [as / t, 1 / t]; const z = this.zz = [-(F + N) / (F - N), -2 * F * N / (F - N)], P = [t / as, 0, 0, 0, 0, t, 0, 0, -this.przes[0], -this.przes[1], z[0], -1, 0, 0, z[1], 0], M = new Float32Array(16);
