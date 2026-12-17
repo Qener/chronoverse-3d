@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 2.0.0 (w przygotowaniu)
+
+- Nowy ekran startowy i trzy tryby: Podróż, Eksploracja, Laboratorium.
+- Każda scena ma sekcje „Co widzę?”, „Jak to działa?” i „Skąd to wiemy?” ze źródłami dostępnymi bez internetu.
+- Data, tytuł, opis i obraz pochodzą z jednego stanu czasu.
+- Lekkie jądra, rekombinacja i Andromeda opracowane od nowa.
+- Nowe modele: las, ocean, kora mózgowa, komórka, gwiazdy, koła zębate, chmura elektronowa wodoru.
+- Przekroje bez daty i wizje autorskie są oddzielone od historii.
+- Trzy doświadczenia: ekspansja, życie gwiazdy, spotkanie galaktyk.
+- Zakładki, ścieżka skali, porównywarka, tryb nocny, wielkość pisma, pomiar płynności.
+- Usunięto falę po dotknięciu, kompas i stałe logo.
+
 ## 1.2.1 (17.12.2026)
 
 - Aplikacja na Androida: plik APK do pobrania w zakładce Releases.

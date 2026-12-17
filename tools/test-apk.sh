@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Uruchamia APK na emulatorze i sprawdza, czy aplikacja startuje i rysuje scenę 3D.
 set -euo pipefail
-APK=$1; OBR="system-images;android-35;google_apis;x86_64"; mkdir -p build/test
+APK=$1; PAK=${PAKIET:-pl.karlbyte.chronoverse}; OBR="system-images;android-35;google_apis;x86_64"; mkdir -p build/test
 export ANDROID_AVD_HOME="$PWD/build/avd"; mkdir -p "$ANDROID_AVD_HOME"   # inaczej emulator szuka profilu w innym folderze niż avdmanager
 trap 'k=$?; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
 MGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/ | sort -V | tail -n 1)
@@ -13,16 +13,21 @@ EMU=$!
 sleep 8; kill -0 $EMU; timeout 200 adb wait-for-device
 export EMU; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 $EMU || exit 1; sleep 2; done'
 adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed; adb install -r "$APK"; adb logcat -c
-adb shell am start -W -n pl.karlbyte.chronoverse/.MainActivity
+adb shell am start -W -n $PAK/pl.karlbyte.chronoverse.MainActivity
 for i in $(seq 60); do adb logcat -d -s CHRONO:I | grep -q "CHRONO gotowe" && break; sleep 2; done
 sleep 4; adb exec-out screencap -p > build/test/start.png
 R=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1); W=${R%x*}; H=${R#*x}
 adb logcat -d -s CHRONO:I | tee build/test/konsola.txt
-adb shell input tap $((W / 2)) $((H * 70 / 100)); sleep 12; adb exec-out screencap -p > build/test/podroz.png
-adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -n pl.karlbyte.chronoverse/.MainActivity; sleep 5
+z() { adb exec-out screencap -p > build/test/$1.png; }
+adb shell input tap $((W / 2)) $((H * 79 / 100)); sleep 14; z podroz                                   # „Rozpocznij podróż”
+adb shell input swipe $((W * 30 / 100)) $((H * 35 / 100)) $((W * 75 / 100)) $((H * 40 / 100)) 400; sleep 2; z obrot
+adb shell input keyevent KEYCODE_BACK; sleep 3; z powrot_start                                        # Wstecz wraca na ekran startowy
+adb shell settings put system font_scale 1.5; sleep 4; z pismo150; adb shell settings put system font_scale 1.0; sleep 2
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -n $PAK/pl.karlbyte.chronoverse.MainActivity; sleep 5; z wznowienie
+adb install -r "$APK"; adb shell am start -n $PAK/pl.karlbyte.chronoverse.MainActivity; sleep 12; z aktualizacja   # po aktualizacji ma być „Kontynuuj”
 adb logcat -d -b crash > build/test/awarie.txt; adb logcat -d -s CHRONO:I > build/test/konsola.txt
-adb shell pidof pl.karlbyte.chronoverse || { echo "::error::Aplikacja nie działa po powrocie"; cat build/test/awarie.txt; exit 1; }
-grep -q "pl.karlbyte.chronoverse" build/test/awarie.txt && { echo "::error::Awaria aplikacji"; cat build/test/awarie.txt; exit 1; }
+adb shell pidof $PAK || { echo "::error::Aplikacja nie działa po powrocie"; cat build/test/awarie.txt; exit 1; }
+grep -q "$PAK" build/test/awarie.txt && { echo "::error::Awaria aplikacji"; cat build/test/awarie.txt; exit 1; }
 grep -E "CHRONO : ERROR" build/test/konsola.txt && { echo "::error::Błąd w konsoli: $(grep -m1 ERROR build/test/konsola.txt)"; exit 1; }
 grep -q "CHRONO gotowe: webgl2" build/test/konsola.txt || { echo "::error::Scena 3D nie wystartowała: $(tail -n 2 build/test/konsola.txt | tr '\n' ' ')"; exit 1; }
 echo "::notice::Emulator: $(grep -m1 -o 'CHRONO gotowe.*' build/test/konsola.txt)"

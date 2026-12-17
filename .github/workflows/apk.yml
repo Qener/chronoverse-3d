@@ -2,13 +2,13 @@
 name: Zbuduj APK
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
     paths: ['src/**', 'android/**', 'styles/**', 'tools/**', 'tests/**', 'package.json', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: apk
+  group: apk-${{ github.ref_name }}
   cancel-in-progress: true
 jobs:
   apk:
@@ -19,6 +19,7 @@ jobs:
       - name: Testy
         run: node tools/buduj.mjs && npm test
       - name: Przygotuj klucz podpisu
+        if: github.ref_name == 'main'
         env:
           K: ${{ secrets.CHRONOVERSE_KEYSTORE_BASE64 }}
           P: ${{ secrets.CHRONOVERSE_KEYSTORE_PASSWORD }}
@@ -31,21 +32,35 @@ jobs:
             echo "PODPIS=probny" >> "$GITHUB_ENV"
           fi
       - name: Zbuduj APK
+        env:
+          DEBUG: ${{ github.ref_name != 'main' && '1' || '' }}
         run: KOD=${{ github.run_number }} tools/apk.sh
       - name: Sprawdź na emulatorze
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          tools/test-apk.sh build/Chronoverse-3D-*.apk
+          PAKIET=$([ "${{ github.ref_name }}" = main ] && echo pl.karlbyte.chronoverse || echo pl.karlbyte.chronoverse.test) tools/test-apk.sh build/Chronoverse-3D-*.apk
       - name: Zachowaj zrzuty z emulatora
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: emulator
-          path: build/test
+          path: |
+            build/test
+            build/*-debug.apk
           if-no-files-found: ignore
           retention-days: 14
+      # Wersja testowa nie trafia do Releases. Trafia tylko na roboczą gałąź „emulator”, razem ze zrzutami.
+      - name: Odłóż wersję testową
+        if: always() && github.ref_name != 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p wynik && cp build/*-debug.apk build/test/*.png build/test/*.txt wynik/ 2>/dev/null || true
+          cd wynik && git init -q -b emulator && git add -fA && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Wersja testowa i zrzuty z emulatora ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" emulator
       - name: Wydaj do pobrania
+        if: github.ref_name == 'main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
