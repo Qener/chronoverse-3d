@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # Uruchamia APK na emulatorze i sprawdza, czy aplikacja startuje i rysuje scenę 3D.
 set -euo pipefail
+# Programowa grafika emulatora czasem sama kończy się błędem pamięci (kod 139). To nie jest awaria aplikacji,
+# więc tylko w takim wypadku powtarzamy próbę, także z innym sterownikiem. Każda próba zostaje w proby.txt.
+if [ -z "${GPU:-}" ]; then
+  mkdir -p build/test; n=0
+  for g in swangle swiftshader_indirect swangle swiftshader_indirect; do n=$((n+1)); rm -f build/test/padl; if GPU=$g bash "$0" "$@"; then echo "$n $g: zaliczona" >> build/test/proby.txt; exit 0; fi; echo "$n $g: $(cat build/test/padl 2>/dev/null || echo blad testu)" >> build/test/proby.txt; [ -f build/test/padl ] || exit 1; done; exit 1
+fi
 APK=$1; PAK=${PAKIET:-pl.karlbyte.chronoverse}; OBR="system-images;android-35;google_apis;x86_64"; mkdir -p build/test
 export ANDROID_AVD_HOME="$PWD/build/avd"; mkdir -p "$ANDROID_AVD_HOME"   # inaczej emulator szuka profilu w innym folderze niż avdmanager
-trap 'k=$?; set +e; { date; free -m; ps aux --sort=-rss | head -5; timeout 10 adb devices; if kill -0 $EMU; then echo emulator dziala; else wait $EMU; echo "emulator zakonczony, kod $?"; fi; sudo dmesg | tail -15; } > build/test/maszyna.txt 2>&1; [ $k = 0 ] || timeout 30 adb logcat -d -s CHRONO:I > build/test/konsola.txt 2>/dev/null; [ $k = 0 ] || timeout 30 adb logcat -d -b crash > build/test/awarie.txt 2>/dev/null; timeout 30 adb logcat -d -t 1500 "*:W" > build/test/dziennik.txt 2>/dev/null; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
+trap 'k=$?; set +e; { date; free -m; ps aux --sort=-rss | head -5; timeout 10 adb devices; if kill -0 $EMU; then echo emulator dziala; else wait $EMU; c=$?; echo "emulator zakonczony, kod $c"; echo "emulator zakonczony, kod $c, po: $(ls -t build/test/*.png | head -1)" > build/test/padl; fi; sudo dmesg | tail -15; } > build/test/maszyna.txt 2>&1; [ $k = 0 ] || timeout 30 adb logcat -d -s CHRONO:I > build/test/konsola.txt 2>/dev/null; [ $k = 0 ] || timeout 30 adb logcat -d -b crash > build/test/awarie.txt 2>/dev/null; timeout 30 adb logcat -d -t 1500 "*:W" > build/test/dziennik.txt 2>/dev/null; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
 MGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/ | sort -V | tail -n 1)
 set +o pipefail; yes 2>/dev/null | "$MGR/sdkmanager" --licenses > /dev/null || true; "$MGR/sdkmanager" emulator platform-tools "$OBR" > /dev/null; set -o pipefail
 echo no | "$MGR/avdmanager" create avd -n test -k "$OBR" -d pixel_6 --force > /dev/null
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > build/test/emulator.txt 2>&1 &
+emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu $GPU -memory 4096 > build/test/emulator.txt 2>&1 &
 EMU=$!
 sleep 8; kill -0 $EMU; timeout 200 adb wait-for-device
 export EMU; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 $EMU || exit 1; sleep 2; done'
