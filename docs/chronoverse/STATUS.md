@@ -1,6 +1,6 @@
 # Stan prac nad wersją 2
 
-Data: 17.12.2026. Gałąź: `v2`, tylko lokalnie. Wersja: 2.0.0, **w trakcie testów, nie jest gotowym wydaniem**.
+Data: 17.12.2026. Gałąź: `v2`, wysłana za zgodą właściciela. Bez wydania w Releases. Wersja: 2.0.0, **w trakcie testów, nie jest gotowym wydaniem**.
 
 ## Co działa
 
@@ -8,7 +8,7 @@ Data: 17.12.2026. Gałąź: `v2`, tylko lokalnie. Wersja: 2.0.0, **w trakcie tes
 - Przerobione lekkie jądra, rekombinacja i Andromeda.
 - Silnik rysuje jedną scenę naraz, ze zmianą przez cięcie. Nowe modele: las, stromatolity, ocean, kora mózgowa, koła zębate, komórka, gwiazdy, chmura elektronowa wodoru.
 - Ekran startowy, Podróż (pełna i skrót), Eksploracja, Laboratorium z trzema doświadczeniami, źródła offline, zakładki, skala, porównywarka, ustawienia.
-- Kod lektora, żyroskopu i odczytu wielkości pisma z Androida jest napisany, ale **nieskompilowany**.
+- Kod lektora, żyroskopu i odczytu wielkości pisma z Androida jest skompilowany, ale głos i czujnik **nie były sprawdzone na telefonie**.
 
 ## Polecenia i wyniki
 
@@ -19,18 +19,21 @@ Data: 17.12.2026. Gałąź: `v2`, tylko lokalnie. Wersja: 2.0.0, **w trakcie tes
 | `python3 tools/test_ui.py` | 61 z 61, Chromium z WebGL programowym, 412×915 |
 | `node tools/audyt.mjs` | tworzy AUDYT.md |
 | `sprawdz_pakiet.py` | OK, 32 karty, 28 źródeł, spójne odwołania |
-| `DEBUG=1 tools/apk.sh` | niewykonany, w tym środowisku nie ma Android SDK |
-| lint Androida | niewykonany z tego samego powodu |
+| `DEBUG=1 tools/apk.sh` | zbudowany w GitHub Actions, około 0,5 MB, plik na gałęzi `emulator` |
+| `tools/test-apk.sh`, Android 15 | zaliczony: 24 z 24 scen osi, obrót, Wstecz, pismo 150%, powrót z tła, aktualizacja z zachowaniem pozycji |
+| lint Androida | niewykonany, projekt nie używa Gradle |
 
 ## Próby z TESTY.md
 
 | Wynik | Numery |
 |---|---|
 | Zaliczone w testach logiki lub w przeglądarce | 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 16, 18, 19, 20, 23, 27 |
-| Zaliczone częściowo | 13 (zdarzenie tła udawane w przeglądarce), 14 (układ przy 100, 150 i 200%, bez oceny na słońcu), 15 (zasoby policzone, bez czasu klatki z telefonu), 17 (ponowne otwarcie, bez aktualizacji APK), 21 (logika, bez prawdziwego głosu), 24 (Wstecz i duże pismo, bez TalkBack), 26 (powiązania źródeł, bez ponownego czytania każdej publikacji) |
+| Zaliczone częściowo | 13 (tło także na emulatorze, bez telefonu), 14 (układ przy 100, 150 i 200%, bez oceny na słońcu), 15 (zasoby policzone, bez czasu klatki z telefonu), 17 (aktualizacja na emulatorze), 21 (logika, bez prawdziwego głosu), 24 (Wstecz i duże pismo, bez TalkBack), 26 (powiązania źródeł, bez ponownego czytania każdej publikacji) |
 | Niewykonane | 22 (żyroskop i obrót telefonu), 25 (pomiar trasy i 15 minut pracy) |
 
-Nic nie było sprawdzane na telefonie ani na emulatorze.
+Nic nie było sprawdzane na telefonie. Emulator używał grafiki programowej, więc nie mówi nic o płynności.
+
+Przy sterowniku `swiftshader_indirect` sam program emulatora zakończył się kodem 139 w jednej próbie, a dwie wcześniejsze przerwały się w tym samym miejscu bez zapisanego kodu. Ze sterownikiem `swangle` dwie próby z dwóch przeszły. Przyczyna nie jest ustalona, dlatego przy teście na telefonie trzeba zwrócić uwagę na pierwsze wejście w podróż.
 
 ## Źródła
 
@@ -50,4 +53,4 @@ Gałąź `main` i wydanie `v1.2.1` są nietknięte. Wersja testowa ma osobny ide
 
 ## Następne zadanie
 
-Zbudować APK debug, uruchomić je na emulatorze, a potem wykonać próby 13, 14, 15, 17, 21, 22, 24 i 25 na telefonie.
+Wykonać próby 13, 14, 15, 17, 21, 22, 24 i 25 na telefonie.
