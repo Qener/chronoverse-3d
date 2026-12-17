@@ -3,7 +3,7 @@
 set -euo pipefail
 APK=$1; PAK=${PAKIET:-pl.karlbyte.chronoverse}; OBR="system-images;android-35;google_apis;x86_64"; mkdir -p build/test
 export ANDROID_AVD_HOME="$PWD/build/avd"; mkdir -p "$ANDROID_AVD_HOME"   # inaczej emulator szuka profilu w innym folderze niż avdmanager
-trap 'k=$?; timeout 30 adb logcat -d -s CHRONO:I > build/test/konsola.txt 2>/dev/null; timeout 30 adb logcat -d -b crash > build/test/awarie.txt 2>/dev/null; timeout 30 adb logcat -d -t 1500 "*:W" > build/test/dziennik.txt 2>/dev/null; { date; free -m; timeout 10 adb devices; } > build/test/maszyna.txt 2>&1; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
+trap 'k=$?; set +e; { date; free -m; ps aux --sort=-rss | head -5; timeout 10 adb devices; if kill -0 $EMU; then echo emulator dziala; else wait $EMU; echo "emulator zakonczony, kod $?"; fi; sudo dmesg | tail -15; } > build/test/maszyna.txt 2>&1; timeout 30 adb logcat -d -s CHRONO:I > build/test/konsola.txt 2>/dev/null; timeout 30 adb logcat -d -b crash > build/test/awarie.txt 2>/dev/null; timeout 30 adb logcat -d -t 1500 "*:W" > build/test/dziennik.txt 2>/dev/null; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
 MGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/ | sort -V | tail -n 1)
 set +o pipefail; yes 2>/dev/null | "$MGR/sdkmanager" --licenses > /dev/null || true; "$MGR/sdkmanager" emulator platform-tools "$OBR" > /dev/null; set -o pipefail
 echo no | "$MGR/avdmanager" create avd -n test -k "$OBR" -d pixel_6 --force > /dev/null
