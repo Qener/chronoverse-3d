@@ -28,8 +28,11 @@ adb logcat -d -s CHRONO:I | tee build/test/konsola.txt
 z() { for _ in 1 2 3 4; do timeout 60 adb exec-out screencap -p > build/test/$1.png || true; [ "$(stat -c %s build/test/$1.png)" -gt 20000 ] && { echo "zrzut $1"; return 0; }; echo "ponawiam zrzut $1"; kill -0 $EMU || { echo "::error::Emulator się zamknął przy $1"; return 1; }; sleep 6; done; echo "::error::Brak zrzutu $1"; return 1; }
 adb shell input tap $((W / 2)) $((H * 79 / 100)); sleep 14; z podroz                                   # „Rozpocznij podróż”
 adb shell input swipe $((W * 30 / 100)) $((H * 35 / 100)) $((W * 75 / 100)) $((H * 40 / 100)) 400; sleep 2; z obrot
-# strzałką przez wszystkie 24 sceny osi
-for n in $(seq 1 23); do adb shell input tap $((W * 937 / 1000)) $((H * 905 / 1000)); sleep 5; kill -0 $EMU || { echo "::error::Emulator się zamknął przy scenie $n"; exit 1; }; case $n in 5|9|12|13|15|18|20|23) z scena$n;; esac; done
+# strzałką przez wszystkie 24 sceny osi; które naprawdę się przygotowały, mówi dziennik aplikacji
+scen() { adb logcat -d -s CHRONO:I | grep -o "CHRONO scena [a-z]*" | sort -u | wc -l; }
+for n in $(seq 1 60); do adb shell input tap $((W * 937 / 1000)) $((H * 905 / 1000)); sleep 4; kill -0 $EMU || exit 1; [ $((n % 4)) = 0 ] && z scena$n; adb logcat -d -s CHRONO:I | grep -q "scena zmierzch" && break; done
+z scena_ostatnia; echo "sceny gotowe na emulatorze: $(scen), dotknięć: $n" | tee build/test/sceny.txt
+adb logcat -d -s CHRONO:I | grep -q "scena zmierzch" || { echo "::error::Nie udało się dojść do końca osi"; exit 1; }
 adb shell input keyevent KEYCODE_BACK; sleep 3; z powrot_start                                        # Wstecz wraca na ekran startowy
 adb shell settings put system font_scale 1.5; sleep 4; z pismo150; adb shell settings put system font_scale 1.0; sleep 2
 adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -n $PAK/pl.karlbyte.chronoverse.MainActivity; sleep 5; z wznowienie

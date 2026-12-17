@@ -335,12 +335,12 @@ void main(){vec3 v=normalize(uE-vW);vec3 n=normalize(vN);if(dot(n,v)<0.)n=-n;vec
  float a=1.;if(szk){c=vC.rgb*(.75+.9*l)+vec3(.55,.75,1.)*ob*1.1;a=.34+.55*ob;}
  float d=length(vW-uE);c=mix(c,uD*1.05,1.-exp(-d*d*uMgla));o=vec4(c*a*uW,a*uW);}`;
 export const TEREN_VS = WSPOLNE + `
-layout(location=0) in vec2 aQ; uniform mat4 uVP; out vec3 vW;
-void main(){float r=9.*pow(aQ.x,1.7),a=aQ.y*2.*PI;vec2 p=vec2(cos(a),sin(a))*r;vW=vec3(p.x,teren(p),p.y);gl_Position=uVP*vec4(vW,1.);}`;
+layout(location=0) in vec2 aQ; uniform mat4 uVP; out vec3 vW,vN;
+void main(){float r=9.*pow(aQ.x,1.7),a=aQ.y*2.*PI;vec2 p=vec2(cos(a),sin(a))*r;float h=teren(p),e=.02+.012*r;vN=vec3(h-teren(p+vec2(e,0)),e*.9,h-teren(p+vec2(0,e)))/e;vW=vec3(p.x,h,p.y);gl_Position=uVP*vec4(vW,1.);}`;
 export const TEREN_FS = WSPOLNE + `
-in vec3 vW; uniform vec3 uE,uD; uniform float uW,uT,uZ1,uLas; out vec4 o;
-void main(){vec2 p=vW.xz;float e=.012+.004*length(vW-uE);float h=teren(p);vec3 n=normalize(vec3(h-teren(p+vec2(e,0)),e*.9,h-teren(p+vec2(0,e))));
- float f=fbm(vec3(p*5.,2.)),g=fbm(vec3(p*22.,3.));vec3 c=mix(vec3(.30,.155,.12),vec3(.47,.27,.21),f)*(.55+.8*g);c=mix(c,mix(vec3(.045,.085,.04),vec3(.15,.20,.07),f)*(.5+.9*g),uLas);
+in vec3 vW,vN; uniform vec3 uE,uD; uniform float uW,uT,uZ1,uLas; out vec4 o;
+void main(){vec2 p=vW.xz;
+ float f=fbm(vec3(p*5.,2.)),g=fbm(vec3(p*22.,3.));vec3 n=normalize(normalize(vN)+vec3(vn(vec3(p*34.,1.))-.5,0.,vn(vec3(p*34.,7.))-.5)*.55);vec3 c=mix(vec3(.30,.155,.12),vec3(.47,.27,.21),f)*(.55+.8*g);c=mix(c,mix(vec3(.045,.085,.04),vec3(.15,.20,.07),f)*(.5+.9*g),uLas);
  float r=40.*uLas+min(min(length(p),length(p-vec2(1.5,-.5))*1.6),min(length(p-vec2(-1.2,.8))*1.6,length(p-vec2(.7,1.4))*1.6));c=mix(c,vec3(.66,.60,.50)*(.6+.6*g),smoothstep(.75,.2,r+(f-.5)*.5)*.75);
  float wd=smoothstep(.17,.13,r+(g-.5)*.04);vec3 L=normalize(vec3(-.6,.55,.35));float l=max(0.,dot(n,L));c*=.10+1.15*l;c=mix(c,vec3(.05,.12,.13)+.25*pow(max(0.,1.-abs(normalize(uE-vW).y)),2.),wd);c+=ZAR*uZ1*smoothstep(.22,.05,r)*.8;
  float d=length(vW-uE);c=mix(c,uD*1.05,1.-exp(-d*d*(.011+.006*uLas)));float a=uW*smoothstep(9.,7.2,length(p));o=vec4(c*a,a);}`;

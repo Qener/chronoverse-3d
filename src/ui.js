@@ -46,7 +46,7 @@ function graj(t) {
   if (t) { if (st.przekroj) przekroj(null); if (st.tryb !== 'podroz') { ustTryb('podroz'); komunikat('Podróż wznowiona'); } st.u = O.poczatekUjecia(st.u, st.trasa); lot = null; pauza = false; mowione = ''; karta(null); } else { lek.stop(); mowione = ''; } st.gra = t;
 }
 const stop = () => { if (st.gra) graj(false); };
-function skok(i, dokladnie) { i = cl(i, 0, O.MAKS); lot = null; pauza = false; if (st.przekroj) przekroj(null, true); st.u = dokladnie ?? i; mowione = ''; lek.stop(); karta(null); zapis(); }
+function skok(i, dokladnie) { i = cl(i, 0, O.MAKS); lot = null; pauza = false; if (st.przekroj) przekroj(null, true); st.u = dokladnie ?? (st.gra ? Math.max(0, i - .5) : i); mowione = ''; lek.stop(); karta(null); zapis(); }
 let migPrz = null;
 function przekroj(id, bezKamery) { // wejście w model zjawiska i powrót do tego samego miejsca
   stop(); karta(null); lot = null; pauza = false; if (id) { if (!st.przekroj) migPrz = { m: S.migawka(), e: w?.e.id }; st.przekroj = id; } else { st.przekroj = null; if (!bezKamery && migPrz && migPrz.e === OS[O.aktywna(st.u)].id) doPrzywr = migPrz.m; migPrz = null; } zapis();
@@ -204,7 +204,7 @@ function klatka(dt) {
   w = start && !pomiar ? GAL() : pomiar ? pomiar.w() : A.widok(); const e = w.e;
   if (e !== eAkt) { // cięcie do nowej sceny
     if (!odKiedy) odKiedy = performance.now(); if (!ciag || performance.now() - odKiedy > 140 || S.e !== e) { if (S.cel2 !== e) { S.cel2 = e; odKiedy = performance.now(); } }
-    if (!ciag || performance.now() - odKiedy > 110) { const bylP = eAkt; eAkt = e; odKiedy = 0; S.wejdz(e, !bylP); S.q = 1e3; if (reczna !== e.id && !lab.s) delete st.wyb[e.id]; if (e.auto && u.ruch && !lab.s) S.q = 0; if (lab.s) S.q = lab.s.q; if (doPrzywr) { if (!powrE || powrE === e.id) S.przywroc(doPrzywr); doPrzywr = null; powrE = null; } S.x0 = w.op || 0; if (S.gl) S.przygotuj(e).then(ok => { if (ok) gotT = performance.now(); }).catch(x => console.error('CHRONO scena ' + e.id + ': ' + x.message)); nastG = null; reczna = ''; druga = false; }
+    if (!ciag || performance.now() - odKiedy > 110) { const bylP = eAkt; eAkt = e; odKiedy = 0; S.wejdz(e, !bylP); S.q = 1e3; if (reczna !== e.id && !lab.s) delete st.wyb[e.id]; if (e.auto && u.ruch && !lab.s) S.q = 0; if (lab.s) S.q = lab.s.q; if (doPrzywr) { if (!powrE || powrE === e.id) S.przywroc(doPrzywr); doPrzywr = null; powrE = null; } S.x0 = w.op || 0; if (S.gl) S.przygotuj(e).then(ok => { if (ok) { gotT = performance.now(); if (sys) console.log('CHRONO scena ' + e.id); } }).catch(x => console.error('CHRONO scena ' + e.id + ': ' + x.message)); nastG = null; reczna = ''; druga = false; }
   } else { odKiedy = 0; if (doPrzywr) { S.przywroc(doPrzywr); doPrzywr = null; powrE = null; } }
   if (st.gra && !start && e.akcja?.pokaz && e.t && w.k >= 0 && !druga && eAkt === e) { druga = true; if (S.gotowe) { st.wyb[e.id] = 1; S.q = 0; w = A.widok(); } }
   if (!start && !lab.s && !pomiar) w.S = O.obrazS(w, S.q); uklad();

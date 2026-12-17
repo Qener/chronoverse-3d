@@ -79,7 +79,7 @@ export class Silnik {
   }
   ustawJakosc(j) { this.par.jakosc = j; this.pom = []; this.zbite = 0; const p = j === 'wysoki' ? 0 : j === 'oszczedny' ? 3 : 1; if (p !== this.poziom) { this.poziom = p; this.W = 0; return true; } return false; }
   mierz(ms) { // tryb Auto: obniża jakość, gdy klatki są za długie; podnosi najwyżej raz, żeby nie przełączać w kółko
-    if (this.par.jakosc !== 'auto' || ms > 400 || this.staly) return; this.pom.push(ms); if (this.pom.length < 60) return; const m = this.pom.sort((a, b) => a - b)[30]; this.pom = []; if (m > 30 && this.poziom < 4) { this.poziom++; this.W = 0; this.zbite = 1; } else if (m < 11 && this.poziom > 1 && !this.zbite) { this.poziom--; this.W = 0; }
+    if (this.par.jakosc !== 'auto' || ms > 3000 || this.staly) return; this.pom.push(ms); this.suma = (this.suma || 0) + ms; if (this.pom.length < 60 && !(this.suma > 2500 && this.pom.length > 3)) return; this.suma = 0; const m = this.pom.sort((a, b) => a - b)[this.pom.length >> 1]; this.pom = []; if (m > 30 && this.poziom < 4) { this.poziom++; this.W = 0; this.zbite = 1; } else if (m < 11 && this.poziom > 1 && !this.zbite) { this.poziom--; this.W = 0; }
   }
   wejdz(e, natychm) { // ustawienie kamery na początku sceny
     const k = this.kam, c = e.kam; k.dz = 1; k.dc = [0, 0, 0]; k.vo = k.vp = 0; this.doO = c[0]; this.doP = c[1]; k.o = c[0] + (this.par.ruch && !natychm ? -.35 : 0); k.p = c[1]; k.z = this.par.ruch && !natychm ? 1.12 : 1; k.cel = [0, 0, 0]; this.lot = 0; this.autor = this.par.ruch ? 1 : 0; this.ruszona = false; this.scenaK = e;
