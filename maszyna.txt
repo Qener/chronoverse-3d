@@ -1,0 +1,28 @@
+Thu Dec 17 09:34:16 UTC 2026
+               total        used        free      shared  buff/cache   available
+Mem:           15983        5878        3537          47        6962       10105
+Swap:           3071           0        3071
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+runner      2686  346 30.9 6688692 5070724 ?     Rl   09:29  15:07 /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle -memory 4096
+runner      2113  1.3  0.8 274697216 133036 ?    Sl   09:29   0:04 /home/runner/actions-runner/cached/2.338.2/bin/Runner.Worker spawnclient 142 145
+root        2045  2.9  0.7 1440272 118924 ?      Sl   09:29   0:09 /tmp/provjobd1677072031
+runner      2085  0.5  0.6 274345276 99512 ?     Sl   09:29   0:01 /home/runner/actions-runner/cached/2.338.2/bin/Runner.Listener run
+List of devices attached
+emulator-5554	device
+
+emulator dziala
+[   13.077114] mlx5_core e724:00:02.0 eth1: Disabling LRO, not supported in legacy RQ
+[   13.077122] mlx5_core e724:00:02.0: MLX5E: StrdRq(0) RqSz(1024) StrdSz(256) RxCqeCmprss(0 basic)
+[   13.106083] mlx5_core e724:00:02.0 enP59172s1: renamed from eth1
+[   13.141160] MACsec IEEE 802.1AE
+[   13.240329] mlx5_core e724:00:02.0 enP59172s1: Link up
+[   13.267702] hv_netvsc 7ced8d1d-35e1-7ced-8d1d-35e17ced8d1d eth0: Data path switched to VF: enP59172s1
+[   13.313058] Initializing XFRM netlink socket
+[   13.494072] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[   13.610877] systemd-fstab-generator[1864]: Checking was requested for "ephemeral0", but it is not a device.
+[   13.610890] systemd-fstab-generator[1864]: x-systemd.device-timeout ignored for ephemeral0
+[   13.900003] systemd-fstab-generator[1982]: Checking was requested for "ephemeral0", but it is not a device.
+[   13.900017] systemd-fstab-generator[1982]: x-systemd.device-timeout ignored for ephemeral0
+[   14.160203] Adding 3145724k swap on /swapfile.  Priority:-1 extents:59 across:72409084k 
+[   49.076905] hv_balloon: Max. dynamic memory size: 16384 MB
+[   68.799826] kvm: kvm [2686]: vcpu0, guest rIP: 0xffffffffa8609cbd Unhandled WRMSR(0xc0010007) = 0xffff
