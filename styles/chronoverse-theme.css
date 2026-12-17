@@ -1,0 +1,61 @@
+:root {
+  /* Tła i powierzchnie */
+  --cv-bg-void: #04070e;
+  --cv-bg-deep: #081120;
+  --cv-surface-panel: rgba(9, 19, 36, 0.78);
+  --cv-surface-elevated: rgba(16, 31, 56, 0.88);
+  --cv-surface-hover: rgba(56, 189, 248, 0.12);
+
+  /* Obramowania i linie podziałki */
+  --cv-border-subtle: rgba(125, 211, 252, 0.16);
+  --cv-border-accent: rgba(56, 189, 248, 0.45);
+  --cv-tick-color: rgba(186, 230, 253, 0.42);
+
+  /* Tekst */
+  --cv-text-primary: #f1f5f9;
+  --cv-text-secondary: #94a3b8;
+  --cv-text-muted: #64748b;
+
+  /* Akcenty inspirowane grafiką CHRONOVERSE 3D */
+  --cv-accent-cyan: #22d3ee;
+  --cv-accent-blue: #3b82f6;
+  --cv-accent-violet: #8b5cf6;
+  --cv-accent-gold: #fbbf24;
+  --cv-accent-amber: #f59e0b;
+
+  /* Poświaty i geometria */
+  --cv-glow-cyan: 0 0 18px rgba(34, 211, 238, 0.28);
+  --cv-glow-violet: 0 0 22px rgba(139, 92, 246, 0.24);
+  --cv-glow-gold: 0 0 14px rgba(251, 191, 36, 0.35);
+
+  --cv-radius-sm: 8px;
+  --cv-radius-md: 14px;
+  --cv-radius-lg: 20px;
+  --cv-blur-panel: blur(12px);
+
+  --cv-font-sans: "Inter", "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --cv-font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+}
+
+.cv-panel {
+  background: var(--cv-surface-panel);
+  backdrop-filter: var(--cv-blur-panel);
+  -webkit-backdrop-filter: var(--cv-blur-panel);
+  border: 1px solid var(--cv-border-subtle);
+  border-radius: var(--cv-radius-md);
+  color: var(--cv-text-primary);
+  box-shadow: var(--cv-glow-cyan);
+}
+
+.cv-badge-3d {
+  color: var(--cv-accent-gold);
+  font-family: var(--cv-font-sans);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-shadow: var(--cv-glow-gold);
+}
+
+.cv-readout {
+  font-family: var(--cv-font-mono);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,12 @@
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# zrzuty robocze, gotowe są w docs/img
+zrzuty-robocze/
+*.png
+!assets/*.png

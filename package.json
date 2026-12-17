@@ -1,0 +1,12 @@
+{
+  "name": "chronoverse-3d",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "CHRONOVERSE 3D: interaktywna podróż 3D po historii wszechświata. Producent: karlbyte.",
+  "scripts": {
+    "build": "node tools/buduj.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,17 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { EPOKI, kule } from '../src/epoki.js';
+import { naLata, naOs, opiszCzas, skalaA, temperatura, kalendarz, opiszMetry, okraglo, DZIS } from '../src/czas.js';
+import { chmura, STOSUNEK } from '../src/skala.js';
+const N = EPOKI.length;
+test('oś czasu rośnie i trafia w każdą epokę', () => { let p = 0; for (let u = 0; u <= N - 1; u += .01) { const t = naLata(u, EPOKI); assert.ok(t > p, `u=${u}`); p = t; } EPOKI.forEach((e, i) => assert.ok(Math.abs(naLata(i, EPOKI) / e.t - 1) < 1e-6, e.id)); });
+test('przeliczenie w obie strony', () => { for (const u of [.4, 5.5, 8.3, 12.7, 18.5, 26.5, 28.4, 30.6]) assert.ok(Math.abs(naOs(naLata(u, EPOKI), EPOKI) - u) < 1e-4); });
+test('opisy czasu', () => { assert.equal(opiszCzas(DZIS)[0], 'Dziś'); assert.match(opiszCzas(3.8e5)[0], /380 tys\. lat/); assert.match(opiszCzas(DZIS - 6.6e7)[0], /66 mln lat temu/); assert.match(opiszCzas(EPOKI[4].t)[0], /3 min/); });
+test('przyszłość', () => { assert.equal(EPOKI.length, 32); assert.equal(opiszCzas(DZIS + 100)[0], 'za 100 lat'); assert.equal(opiszCzas(DZIS + 3)[0], 'za 3 lata'); assert.ok(skalaA(DZIS + 4.5e9) > 1.2); assert.equal(temperatura(DZIS + 1e14), 0); assert.match(kalendarz(DZIS + 1e11), /po Nowym Roku/); for (const e of EPOKI.slice(1)) assert.ok(e.przOp && e.prz >= 0 && e.prz < 5, e.id); assert.equal(new Set(EPOKI.map(e => e.nr)).size, 32); });
+test('kosmologia zgadza się ze znanymi wartościami', () => { assert.ok(Math.abs(skalaA(DZIS) - 1) < .01); const T = temperatura(3.8e5); assert.ok(T > 2800 && T < 3150, 'T=' + T); assert.ok(temperatura(EPOKI[4].t) > 5e8 && temperatura(EPOKI[4].t) < 1.5e9); assert.ok(Math.abs(skalaA(2.99e7) / skalaA(3.01e7) - 1) < .06); });
+test('człowiek w kalendarzu kosmicznym', () => assert.match(kalendarz(DZIS - 3e5), /^31 grudnia, 23:48/));
+test('jądro jak głowa daje chmurę jak Trójmiasto', () => { const d = chmura(.24); assert.ok(d > 3e4 && d < 4e4, String(d)); assert.ok(STOSUNEK > 1.3e5 && STOSUNEK < 1.5e5); });
+test('miarka i jednostki', () => { assert.equal(opiszMetry(1.7e-15), '1,7 fm'); assert.equal(opiszMetry(6371e3), '6371 km'); for (const m of [3e-15, 7e-11, .3, 4e6, 3e20]) { const w = okraglo(m); assert.ok(w <= m * 1.001 && w > m / 3); } });
+test('każda epoka ma komplet treści i sterowania', () => { const id = new Set(); for (const e of EPOKI) { id.add(e.id); for (const k of ['n', 'kr', 'op', 'wi']) assert.ok(e[k]?.length > 3, e.id + k); assert.ok(e.suw.d >= 0 && e.suw.d <= 1 && e.zd.n && e.zd.op && e.pkt.length); } assert.equal(id.size, N); });
+test('kule mają skończone wartości w całym zakresie', () => { for (const { nr: i } of EPOKI) for (const k of [-.5, -.1, 0, .3, .5]) for (const S of [0, .5, 1]) for (const q of [0, 1, 5, 30, 1000]) for (const o of kule(i, k, S, q, 3)) { assert.ok(o.r > 0 || o.id === 'teja', o.id); assert.ok([...o.p, o.r, ...o.kol, ...(o.zm || [])].every(Number.isFinite)); } });
+test('gotowy plik jest aktualny i nie wymaga bibliotek', () => { const h = readFileSync(new URL('../chronoverse-3d.html', import.meta.url), 'utf8'), v = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version; assert.ok(h.includes('Chronoverse 3D ' + v)); assert.ok(!/<script[^>]+src=/.test(h)); assert.ok(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8').includes('## ' + v)); });
