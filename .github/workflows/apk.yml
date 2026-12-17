@@ -45,12 +45,6 @@ jobs:
           path: build/test
           if-no-files-found: ignore
           retention-days: 14
-      - name: Podgląd zrzutów (tymczasowo)
-        if: always()
-        run: |
-          cp -r build/test "$RUNNER_TEMP/t" && cd "$RUNNER_TEMP/t" && git init -q -b emulator && git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Zrzuty z emulatora"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" emulator
       - name: Wydaj do pobrania
         env:
           GH_TOKEN: ${{ github.token }}

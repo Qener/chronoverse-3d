@@ -12,7 +12,7 @@ emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftsha
 EMU=$!
 sleep 8; kill -0 $EMU; timeout 200 adb wait-for-device
 export EMU; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 $EMU || exit 1; sleep 2; done'
-adb shell settings put global window_animation_scale 0; adb install -r "$APK"; adb logcat -c
+adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed; adb install -r "$APK"; adb logcat -c
 adb shell am start -W -n pl.karlbyte.chronoverse/.MainActivity
 for i in $(seq 60); do adb logcat -d -s CHRONO:I | grep -q "CHRONO gotowe" && break; sleep 2; done
 sleep 4; adb exec-out screencap -p > build/test/start.png
