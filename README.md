@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/img/logo.webp" alt="CHRONOVERSE 3D" width="320"></p>
 <h1 align="center">CHRONOVERSE 3D</h1>
 <p align="center">Podróż po historii wszechświata w trzech wymiarach. Przesuwaj czas, zmieniaj parametry i wywołuj zdarzenia.</p>
-<p align="center"><a href="chronoverse-3d.html"><b>chronoverse-3d.html</b></a> · <a href="docs/ARCHITEKTURA.md">Architektura</a> · <a href="docs/STYL.md">Styl</a> · <a href="CHANGELOG.md">Historia zmian</a></p>
+<p align="center"><a href="../../releases/latest"><b>Pobierz APK</b></a> · <a href="chronoverse-3d.html">Wersja do przeglądarki</a> · <a href="docs/ARCHITEKTURA.md">Architektura</a> · <a href="docs/STYL.md">Styl</a> · <a href="CHANGELOG.md">Historia zmian</a></p>
 
 <p align="center">
   <img src="docs/img/atom.webp" alt="Atom jako nałożone fale" width="180">
@@ -23,7 +23,7 @@
   <img src="docs/img/sterowanie.webp" alt="Panel sterowania" width="180">
   <br><br>
   <img src="docs/img/komputer.webp" alt="Widok na komputerze" width="100%">
-  <br><sub>Zrzuty z wersji 1.2.0</sub>
+  <br><sub>Zrzuty z wersji 1.2.1</sub>
 </p>
 
 ## O aplikacji
@@ -54,7 +54,17 @@ Projekt jest inspirowany filmem „Photon” (2017) Normana Leto. To niezależna
 
 ## Jak uruchomić
 
-Aplikacja to jeden plik `chronoverse-3d.html` (około 500 KB). Nie wymaga instalacji ani bibliotek i nie potrzebuje internetu. Z sieci pobierane są tylko czcionki Google Fonts, a bez nich używane są czcionki systemowe.
+**Android**
+
+1. Otwórz na telefonie [najnowsze wydanie](../../releases/latest) i dotknij pliku `.apk`.
+2. Otwórz pobrany plik i zgódź się na instalowanie aplikacji z przeglądarki.
+3. Play Protect może ostrzec, że nie zna twórcy, ponieważ aplikacja nie pochodzi ze sklepu.
+
+Wymagany jest Android 8.0 lub nowszy. Aplikacja nie ma dostępu do internetu.
+
+### Wersja do przeglądarki
+
+To jeden plik `chronoverse-3d.html` (około 500 KB). Nie wymaga instalacji ani bibliotek i nie potrzebuje internetu. Z sieci pobierane są tylko czcionki Google Fonts, a bez nich używane są czcionki systemowe.
 
 **Telefon**
 
@@ -108,6 +118,7 @@ Czysty WebGL2 i JavaScript (moduły ES), bez bibliotek. Cząstki i kulki liczy k
 ```
 npm run build   # składa chronoverse-3d.html
 npm test        # testy osi czasu, skali i danych epok
+tools/apk.sh    # APK, wymaga JDK 17 i Android SDK
 ```
 
 Tekstury Ziemi powstają skryptem `tools/tekstury.py`, a zrzuty ekranu skryptem `tools/zrzuty.py` (wymaga Pythona i Playwrighta). Szczegóły: [Architektura](docs/ARCHITEKTURA.md), [Zrzuty](docs/ZRZUTY.md), [Źródła](docs/ZRODLA.md).
@@ -119,6 +130,7 @@ chronoverse-3d/
 ├── chronoverse-3d.html     gotowa aplikacja (wynik budowania)
 ├── package.json
 ├── CHANGELOG.md
+├── android/                okno aplikacji, ikona i manifest APK
 ├── assets/                 logo
 ├── docs/
 │   ├── ARCHITEKTURA.md
@@ -144,6 +156,8 @@ chronoverse-3d/
 ├── tests/
 │   └── czas.test.mjs
 └── tools/
+    ├── apk.sh              budowa APK bez Gradle
+    ├── test-apk.sh         próba na emulatorze
     ├── buduj.mjs
     ├── tekstury.py
     └── zrzuty.py

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Uruchamia APK na emulatorze i sprawdza, czy aplikacja startuje i rysuje scenę 3D.
+set -euo pipefail
+APK=$1; OBR="system-images;android-35;google_apis;x86_64"; mkdir -p build/test
+MGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/ | sort -V | tail -n 1)
+set +o pipefail; yes 2>/dev/null | "$MGR/sdkmanager" --licenses > /dev/null || true; "$MGR/sdkmanager" emulator platform-tools "$OBR" > /dev/null; set -o pipefail
+echo no | "$MGR/avdmanager" create avd -n test -k "$OBR" -d pixel_6 --force > /dev/null
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > build/test/emulator.txt 2>&1 &
+timeout 300 adb wait-for-device
+timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+adb shell settings put global window_animation_scale 0; adb install -r "$APK"; adb logcat -c
+adb shell am start -W -n pl.karlbyte.chronoverse/.MainActivity
+for i in $(seq 60); do adb logcat -d -s CHRONO:I | grep -q "CHRONO gotowe" && break; sleep 2; done
+sleep 4; adb exec-out screencap -p > build/test/start.png
+R=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1); W=${R%x*}; H=${R#*x}
+adb logcat -d -s CHRONO:I | tee build/test/konsola.txt
+adb shell input tap $((W / 2)) $((H * 70 / 100)); sleep 12; adb exec-out screencap -p > build/test/podroz.png
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -n pl.karlbyte.chronoverse/.MainActivity; sleep 5
+adb logcat -d -b crash > build/test/awarie.txt; adb logcat -d -s CHRONO:I > build/test/konsola.txt
+adb shell pidof pl.karlbyte.chronoverse || { echo "::error::Aplikacja nie działa po powrocie"; cat build/test/awarie.txt; exit 1; }
+grep -q "pl.karlbyte.chronoverse" build/test/awarie.txt && { echo "::error::Awaria aplikacji"; cat build/test/awarie.txt; exit 1; }
+grep -E "CHRONO : ERROR" build/test/konsola.txt && { echo "::error::Błąd w konsoli: $(grep -m1 ERROR build/test/konsola.txt)"; exit 1; }
+grep -q "CHRONO gotowe: webgl2" build/test/konsola.txt || { echo "::error::Scena 3D nie wystartowała: $(tail -n 2 build/test/konsola.txt | tr '\n' ' ')"; exit 1; }
+echo "::notice::Emulator: $(grep -m1 -o 'CHRONO gotowe.*' build/test/konsola.txt)"
+adb emu kill || true

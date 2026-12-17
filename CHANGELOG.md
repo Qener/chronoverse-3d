@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.2.1 (17.12.2026)
+
+- Aplikacja na Androida: plik APK do pobrania w zakładce Releases.
+- Pełny ekran, działanie bez internetu, własna ikona.
+- Systemowy przycisk „wstecz” najpierw zamyka otwarty panel.
+- Dźwięk i odtwarzanie zatrzymują się, gdy wyjdziesz z aplikacji.
+- APK buduje się i przechodzi test na emulatorze po każdej zmianie w kodzie.
+
 ## 1.2.0 (17.12.2026)
 
 **Nowe epoki: 11, razem 32. Oś czasu sięga teraz w przyszłość.**

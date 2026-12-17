@@ -10,3 +10,6 @@ Thumbs.db
 zrzuty-robocze/
 *.png
 !assets/*.png
+build/
+*.p12
+*.apk

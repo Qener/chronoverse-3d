@@ -1,6 +1,6 @@
 # Zrzuty ekranu
 
-Zrzuty w `docs/img/` pochodzą z prawdziwej aplikacji, z wersji 1.2.0. Wszystkie są w formacie WebP.
+Zrzuty w `docs/img/` pochodzą z prawdziwej aplikacji, z wersji 1.2.1. Wszystkie są w formacie WebP.
 
 | Plik | Co pokazuje |
 |---|---|
