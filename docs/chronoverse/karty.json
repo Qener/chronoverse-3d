@@ -1,0 +1,507 @@
+{
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Hubble Big Bang - NASA Science",
+      "url": "https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-big-bang/"
+    },
+    {
+      "id": "S2",
+      "title": "Overview - NASA Science",
+      "url": "https://science.nasa.gov/universe/overview/"
+    },
+    {
+      "id": "S3",
+      "title": "Heavy ions and quark-gluon plasma – Home | CERN",
+      "url": "https://home.cern/science/physics/heavy-ions-and-quark-gluon-plasma"
+    },
+    {
+      "id": "S4",
+      "title": "Ch. 8 Summary - University Physics Volume 3 | OpenStax",
+      "url": "https://openstax.org/books/university-physics-volume-3/pages/8-summary"
+    },
+    {
+      "id": "S5",
+      "title": "8.3 Electron Spin - University Physics Volume 3 | OpenStax",
+      "url": "https://openstax.org/books/university-physics-volume-3/pages/8-3-electron-spin"
+    },
+    {
+      "id": "S6",
+      "title": "# The 21 cm hydrogen line",
+      "url": "https://phys.iit.edu/~segre/phys406/21S/modules_05.pdf#page=117"
+    },
+    {
+      "id": "S7",
+      "title": "First Stars: Timeline of the Universe - NASA Science",
+      "url": "https://science.nasa.gov/asset/webb/first-stars-timeline-of-the-universe/"
+    },
+    {
+      "id": "S8",
+      "title": "Probing the Cosmic Web - NASA Science",
+      "url": "https://science.nasa.gov/asset/hubble/probing-the-cosmic-web/"
+    },
+    {
+      "id": "S9",
+      "title": "Star Lifecycle - NASA Science",
+      "url": "https://science.nasa.gov/mission/webb/star-lifecycle/"
+    },
+    {
+      "id": "S10",
+      "title": "Abundant water from primordial supernovae at cosmic dawn",
+      "url": "https://www.nature.com/articles/s41550-025-02479-w"
+    },
+    {
+      "id": "S11",
+      "title": "Moon Formation - NASA Science",
+      "url": "https://science.nasa.gov/moon/formation/"
+    },
+    {
+      "id": "S12",
+      "title": "How did our Solar System form? - NASA Science",
+      "url": "https://science.nasa.gov/astrobiology/learning-resources/alp/how-did-our-solar-system-form/"
+    },
+    {
+      "id": "S13",
+      "title": "History of Life on Earth | Smithsonian National Museum of Natural History",
+      "url": "https://naturalhistory.si.edu/education/teaching-resources/life-science/early-life-earth-animal-origins"
+    },
+    {
+      "id": "S14",
+      "title": "Deoxyribonucleic Acid (DNA) Fact Sheet",
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/Deoxyribonucleic-Acid-Fact-Sheet"
+    },
+    {
+      "id": "S15",
+      "title": "Mitosis",
+      "url": "https://www.genome.gov/genetics-glossary/Mitosis"
+    },
+    {
+      "id": "S16",
+      "title": "Brain Basics | National Institute of Neurological Disorders and Stroke",
+      "url": "https://www.ninds.nih.gov/health-information/public-education/brain-basics"
+    },
+    {
+      "id": "S17",
+      "title": "Earliest fossilised forest discovered in Somerset | Natural History Museum",
+      "url": "https://www.nhm.ac.uk/discover/news/2024/march/earliest-fossilised-forest-discovered-in-somerset.html"
+    },
+    {
+      "id": "S18",
+      "title": "Before the break-up of Pangaea [This Dynamic Earth, USGS]",
+      "url": "https://pubs.usgs.gov/gip/dynamic/Pangaea.html"
+    },
+    {
+      "id": "S19",
+      "title": "Sediment Swirls Off the Yucatán - NASA Science",
+      "url": "https://science.nasa.gov/earth/earth-observatory/sediment-swirls-off-the-yucatan-149114/"
+    },
+    {
+      "id": "S20",
+      "title": "Homo sapiens | The Smithsonian Institution's Human Origins Program",
+      "url": "https://humanorigins.si.edu/evidence/human-fossils/species/homo-sapiens"
+    },
+    {
+      "id": "S21",
+      "title": "Brains | The Smithsonian Institution's Human Origins Program",
+      "url": "https://humanorigins.si.edu/human-characteristics/brains?correlationId=null"
+    },
+    {
+      "id": "S22",
+      "title": "Apocalypse When? Hubble Casts Doubt on Certainty of Galactic Collision - NASA Science",
+      "url": "https://science.nasa.gov/missions/hubble/apocalypse-when-hubble-casts-doubt-on-certainty-of-galactic-collision/"
+    },
+    {
+      "id": "S23",
+      "title": "Anatomy - NASA Science",
+      "url": "https://science.nasa.gov/universe/black-holes/anatomy/"
+    },
+    {
+      "id": "S24",
+      "title": "A Dying Universe: The Long Term Fate and Evolution of Astrophysical Objects",
+      "url": "https://arxiv.org/abs/astro-ph/9701131"
+    },
+    {
+      "id": "S25",
+      "title": "What was Pangea? | USGS",
+      "url": "https://www.usgs.gov/faqs/what-was-pangea?items_per_page=6&page=1&qt="
+    },
+    {
+      "id": "S26",
+      "title": "First breaths of a hospitable Earth",
+      "url": "https://www.nature.com/articles/s41561-025-01708-1"
+    },
+    {
+      "id": "S27",
+      "title": "Sending Information: Synapses and Neurotransmission",
+      "url": "https://www.brainfacts.org/brain-anatomy-and-function/cells-and-circuits/2022/synapses-and-neurotransmission-113022"
+    },
+    {
+      "id": "S28",
+      "title": "Webb Telescope & The Big Bang - NASA Science",
+      "url": "https://science.nasa.gov/mission/webb/big-bang-q-and-a/"
+    }
+  ],
+  "cards": [
+    {
+      "id": "K1",
+      "name": "Początek",
+      "status": "model",
+      "time": "ok. 13,8 mld lat temu",
+      "copy": "Rozszerza się sama przestrzeń. Nie ma wyróżnionego środka wybuchu.",
+      "action": "Pokaż rosnące odległości między znacznikami z dwóch punktów obserwacji.",
+      "sources": [
+        "S2",
+        "S28"
+      ]
+    },
+    {
+      "id": "K2",
+      "name": "Inflacja",
+      "status": "model",
+      "time": "bardzo wczesny Wszechświat",
+      "copy": "Według modelu inflacji przestrzeń przez krótki czas rozszerzała się niezwykle szybko.",
+      "action": "Siatka jest pomocą wizualną. Usuń arbitralny procent tempa i dokładną datę bez źródła.",
+      "sources": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "K3",
+      "name": "Plazma kwarkowo-gluonowa",
+      "status": "model",
+      "time": "pierwsze mikrosekundy",
+      "copy": "W gorącej materii kwarki i gluony mogły przemieszczać się poza granicami pojedynczych hadronów.",
+      "action": "Wyróżnij gluony. Kolory są umowne.",
+      "sources": [
+        "S3"
+      ]
+    },
+    {
+      "id": "K4",
+      "name": "Protony i neutrony",
+      "status": "model",
+      "time": "ochładzanie wczesnej plazmy",
+      "copy": "W miarę ochładzania plazmy kwarki wiązały się w hadrony, między innymi protony i neutrony.",
+      "action": "Pokaż oba rodzaje nukleonów. Trzy kulki to uproszczenie składu walencyjnego.",
+      "sources": [
+        "S3",
+        "S1"
+      ]
+    },
+    {
+      "id": "K5",
+      "name": "Lekkie jądra",
+      "status": "model",
+      "time": "pierwsze minuty",
+      "copy": "Z protonów i neutronów powstawały lekkie jądra, między innymi jądra helu.",
+      "action": "Przy 0,8 s pokaż etap poprzedzający. Nie podawaj udziału helu bez definicji i źródła.",
+      "sources": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "K6",
+      "name": "Neutralny wodór",
+      "status": "model",
+      "time": "ok. 380 tys. lat po Wielkim Wybuchu",
+      "copy": "Elektrony wiązały się z jądrami. Światło mogło odtąd swobodniej przemierzać kosmos.",
+      "action": "Oddziel nieprzezroczystą plazmę od neutralnego gazu. Fotony istniały wcześniej.",
+      "sources": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "K7",
+      "name": "Wnętrze atomu",
+      "status": "przekrój",
+      "time": "bez daty",
+      "copy": "Chmura pokazuje, gdzie z większym prawdopodobieństwem wykryjemy elektron.",
+      "action": "Próbkuj gęstość prawdopodobieństwa albo podpisz schemat. Usuń orbitę i etykietę ELECTRON.",
+      "sources": [
+        "S4",
+        "S5"
+      ]
+    },
+    {
+      "id": "K8",
+      "name": "Linia 21 cm",
+      "status": "przekrój",
+      "time": "bez daty",
+      "copy": "Przejście między poziomami nadsubtelnymi wodoru może prowadzić do emisji fali radiowej o długości około 21 cm.",
+      "action": "Pokaż dwa stany układu proton–elektron. Usuń procent spinu i obracające się kulki.",
+      "sources": [
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "id": "K9",
+      "name": "Sieć kosmiczna",
+      "status": "model",
+      "time": "proces rozciągnięty w czasie",
+      "copy": "Materia skupia się we włóknach otaczających rozległe pustki.",
+      "action": "Rozróżnij warstwę gazu i model rozkładu ciemnej materii.",
+      "sources": [
+        "S8",
+        "S2"
+      ]
+    },
+    {
+      "id": "K10",
+      "name": "Pierwsze gwiazdy",
+      "status": "model",
+      "time": "pierwsze setki milionów lat",
+      "copy": "Z obłoków gazu powstały pierwsze gwiazdy. Nie znamy dokładnego czasu ich narodzin.",
+      "action": "Wybierz przykład gwiazdy. Oznacz datę przykładu jako ilustracyjną.",
+      "sources": [
+        "S7",
+        "S9"
+      ]
+    },
+    {
+      "id": "K11",
+      "name": "Życie gwiazdy",
+      "status": "przekrój",
+      "time": "czas lokalny gwiazdy",
+      "copy": "Masa gwiazdy wpływa na jej ewolucję i sposób zakończenia życia.",
+      "action": "Porównaj gwiazdę podobną do Słońca i masywną. Dla pierwszej wyłącz wybuch zapadnięcia jądra.",
+      "sources": [
+        "S9"
+      ]
+    },
+    {
+      "id": "K12",
+      "name": "Woda w młodym kosmosie",
+      "status": "hipoteza",
+      "time": "po wzbogaceniu gazu w tlen",
+      "copy": "Symulacje wskazują, że w pozostałościach po niektórych wczesnych supernowych mogła powstawać woda.",
+      "action": "Podpisz jako wynik symulacji. Pokaż atom tlenu i dwa wodoru zamiast bezpośredniej przemiany pyłu.",
+      "sources": [
+        "S10"
+      ]
+    },
+    {
+      "id": "K13",
+      "name": "Galaktyka",
+      "status": "przekrój",
+      "time": "bez daty narodzin Drogi Mlecznej",
+      "copy": "Galaktyki są częścią większej sieci kosmicznej.",
+      "action": "Przejście kamery z włókna do przykładowej galaktyki. Oddziel zmianę skali od ewolucji.",
+      "sources": [
+        "S8"
+      ]
+    },
+    {
+      "id": "K14",
+      "name": "Układ Słoneczny",
+      "status": "model",
+      "time": "ok. 4,6 mld lat temu",
+      "copy": "Zapadający się obłok utworzył dysk, z którego powstały Słońce i planety.",
+      "action": "Pokaż dysk i orbitujące skupiska materii. Zaznacz kompresję odległości.",
+      "sources": [
+        "S12"
+      ]
+    },
+    {
+      "id": "K15",
+      "name": "Ziemia i Księżyc",
+      "status": "hipoteza",
+      "time": "ok. 4,5 mld lat temu",
+      "copy": "Jedno z wyjaśnień powstania Księżyca zakłada wielkie zderzenie z młodą Ziemią.",
+      "action": "Teja jest hipotetyczna. Pokaż wyrzut materii i późniejszą akrecję.",
+      "sources": [
+        "S11"
+      ]
+    },
+    {
+      "id": "K16",
+      "name": "Początki życia",
+      "status": "świadectwa",
+      "time": "ślady sprzed ok. 3,7 mld lat",
+      "copy": "W bardzo starych skałach badacze rozpoznają możliwe ślady mikroorganizmów.",
+      "action": "Pokaż ślady. Źródła hydrotermalne jako miejsce narodzin życia wymagają osobnego źródła i oznaczenia hipotezy.",
+      "sources": [
+        "S13"
+      ]
+    },
+    {
+      "id": "K17",
+      "name": "DNA",
+      "status": "przekrój",
+      "time": "bez daty",
+      "copy": "Dwie nici DNA tworzą podwójną helisę. Zasady łączą się w pary A–T i G–C.",
+      "action": "Obrót helisy i zaznaczanie par. Bez datowania pierwszego DNA.",
+      "sources": [
+        "S14"
+      ]
+    },
+    {
+      "id": "K18",
+      "name": "Wzrost ilości tlenu",
+      "status": "świadectwa",
+      "time": "ok. 2,4–2,1 mld lat temu",
+      "copy": "W atmosferze Ziemi zaczęło gromadzić się znacznie więcej tlenu.",
+      "action": "Pokaż długi proces. Nie rysuj ilościowego wykresu bez danych.",
+      "sources": [
+        "S26"
+      ]
+    },
+    {
+      "id": "K19",
+      "name": "Podział komórki",
+      "status": "przekrój",
+      "time": "bez daty",
+      "copy": "Podczas mitozy kopie chromosomów rozdzielają się do dwóch jąder potomnych.",
+      "action": "Pokaż wcześniejsze kopiowanie DNA i osobno podział cytoplazmy. Nie przypisuj mitozy bakteriom.",
+      "sources": [
+        "S15"
+      ]
+    },
+    {
+      "id": "K20",
+      "name": "Neuron",
+      "status": "przekrój",
+      "time": "bez daty",
+      "copy": "W synapsie chemicznej komórka przekazuje sygnał za pomocą neuroprzekaźników.",
+      "action": "Animuj impuls i szczelinę synaptyczną. Usuń przemianę włókien komórki w neuron.",
+      "sources": [
+        "S27",
+        "S16"
+      ]
+    },
+    {
+      "id": "K21",
+      "name": "Życie w oceanie",
+      "status": "świadectwa",
+      "time": "dawne ekosystemy morskie",
+      "copy": "W oceanach rozwijały się różnorodne społeczności zwierząt.",
+      "action": "Dobierz organizmy do konkretnej epoki z dokumentacją. Nie datuj powstania oceanu na moment pojawienia się zwierząt.",
+      "sources": [
+        "S13"
+      ]
+    },
+    {
+      "id": "K22",
+      "name": "Pierwsze lasy",
+      "status": "świadectwa",
+      "time": "dewon, ok. 390 mln lat temu",
+      "copy": "Skamieniałości pokazują, jak wyglądały jedne z najstarszych znanych lasów.",
+      "action": "Jeśli zachowasz 326 mln lat temu, przedstaw osobny las karboński po weryfikacji. Zastąp punkty roślinami.",
+      "sources": [
+        "S17"
+      ]
+    },
+    {
+      "id": "K23",
+      "name": "Pangea",
+      "status": "świadectwa",
+      "time": "ok. 300–200 mln lat temu",
+      "copy": "Dzisiejsze kontynenty były połączone w superkontynent, który później zaczął się rozpadać.",
+      "action": "Zastosuj rekonstrukcję płyt z podanym źródłem i licencją.",
+      "sources": [
+        "S18",
+        "S25"
+      ]
+    },
+    {
+      "id": "K24",
+      "name": "Uderzenie Chicxulub",
+      "status": "świadectwa",
+      "time": "ok. 66 mln lat temu",
+      "copy": "W rejon dzisiejszego półwyspu Jukatan uderzyło wielkie ciało kosmiczne.",
+      "action": "Pokaż miejsce uderzenia i zmianę skali czasowej skutków.",
+      "sources": [
+        "S19"
+      ]
+    },
+    {
+      "id": "K25",
+      "name": "Ewolucja mózgu",
+      "status": "świadectwa",
+      "time": "miliony lat zmian",
+      "copy": "W toku ewolucji linii człowieka zmieniała się wielkość mózgu.",
+      "action": "Nie datuj narodzin emocji. Objętość mózgu nie jest skalą inteligencji.",
+      "sources": [
+        "S21"
+      ]
+    },
+    {
+      "id": "K26",
+      "name": "Homo sapiens",
+      "status": "świadectwa",
+      "time": "ok. 300 tys. lat temu",
+      "copy": "W Afryce pojawili się wcześni przedstawiciele naszego gatunku.",
+      "action": "Zastąp datę powstania umysłu datą dotyczącą gatunku. Decyzje i emocje przenieś do przekrojów.",
+      "sources": [
+        "S20",
+        "S21"
+      ]
+    },
+    {
+      "id": "K27",
+      "name": "Dziś",
+      "status": "punkt odniesienia",
+      "time": "teraz",
+      "copy": "Wszechświat ma około 13,8 miliarda lat.",
+      "action": "Ustaw punkt zerowy dat względnych. Zachowaj dokładność blisko teraźniejszości.",
+      "sources": [
+        "S2"
+      ]
+    },
+    {
+      "id": "K28",
+      "name": "Myślące maszyny",
+      "status": "fikcja",
+      "time": "bez prognozy",
+      "copy": "Jak mogłaby zmienić się cywilizacja w jednym z wyobrażonych wariantów przyszłości?",
+      "action": "Przenieś do opcjonalnej gałęzi autorskiej. Usuń odliczanie 100 lat.",
+      "sources": []
+    },
+    {
+      "id": "K29",
+      "name": "Rój wokół gwiazdy",
+      "status": "fikcja",
+      "time": "bez prognozy",
+      "copy": "Wyobraź sobie cywilizację korzystającą z wielu kolektorów energii wokół gwiazdy.",
+      "action": "Oznacz jako eksperyment myślowy bez daty i bez deklaracji wykonalności.",
+      "sources": []
+    },
+    {
+      "id": "K30",
+      "name": "Droga Mleczna i Andromeda",
+      "status": "scenariusz",
+      "time": "horyzont kolejnych 10 mld lat",
+      "copy": "W analizie z 2025 r. zderzenie w tym czasie wystąpiło w około połowie symulowanych przypadków.",
+      "action": "Pokaż zbliżenie bez zderzenia i wariant kolizji. Nie przypisuj wyniku badania własnemu suwakowi.",
+      "sources": [
+        "S22"
+      ]
+    },
+    {
+      "id": "K31",
+      "name": "Czarna dziura",
+      "status": "przekrój",
+      "time": "bez daty",
+      "copy": "Horyzont zdarzeń wyznacza granicę, zza której światło nie może się wydostać.",
+      "action": "Rozdziel cień, horyzont i świecący dysk. Nie myl z horyzontem kosmologicznym.",
+      "sources": [
+        "S23"
+      ]
+    },
+    {
+      "id": "K32",
+      "name": "Daleka przyszłość",
+      "status": "scenariusz",
+      "time": "bardzo odległa przyszłość",
+      "copy": "W jednym z modeli gwiazdy stopniowo gasną, pozostawiając różne rodzaje pozostałości.",
+      "action": "Publikacja z 1997 r. to model historyczny. Zweryfikuj założenia przed dodaniem liczb. Oddziel hipotetyczne parowanie od zaniku gwiazd.",
+      "sources": [
+        "S24",
+        "S9"
+      ]
+    }
+  ]
+}

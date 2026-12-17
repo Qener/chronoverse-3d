@@ -15,10 +15,10 @@ Data: 17.12.2026. Gałąź: `v2`, tylko lokalnie. Wersja: 2.0.0, **w trakcie tes
 | Polecenie | Wynik |
 |---|---|
 | `npm test` na wersji 1.2.1 | 12 z 12 |
-| `npm test` na wersji 2 | 22 z 22 |
+| `npm test` na wersji 2 | 23 z 23 |
 | `python3 tools/test_ui.py` | 61 z 61, Chromium z WebGL programowym, 412×915 |
 | `node tools/audyt.mjs` | tworzy AUDYT.md |
-| `sprawdz_pakiet.py` | niewykonany, brak pliku `karty.json` |
+| `sprawdz_pakiet.py` | OK, 32 karty, 28 źródeł, spójne odwołania |
 | `DEBUG=1 tools/apk.sh` | niewykonany, w tym środowisku nie ma Android SDK |
 | lint Androida | niewykonany z tego samego powodu |
 

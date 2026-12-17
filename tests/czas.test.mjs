@@ -78,3 +78,7 @@ test('modele: skończone współrzędne, poprawne indeksy, rozsądna liczba tró
 test('każda scena ma własny kształt w shaderze', () => { for (const e of SCENY) { const v = SH.PUNKTY_VS(e.nr); assert.ok(v.includes('id==' + e.nr), e.id); assert.equal((v.match(/else if\(id==/g) || []).length <= 1, true); } });
 test('model kosmologiczny: temperatura i czynnik skali', () => { assert.ok(Math.abs(skalaA(DZIS) - 1) < .02); assert.ok(Math.abs(temperatura(DZIS) - 2.7) < .1); const t = temperatura(3.8e5); assert.ok(t > 2600 && t < 3400); });
 test('(12) strona nie wysyła żadnych żądań sama z siebie', () => { const h = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8') + readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/silnik.js', import.meta.url), 'utf8'); assert.doesNotMatch(h, /<link[^>]+href="https?:|<script[^>]+src=|fetch\(|XMLHttpRequest|@import/); });
+test('(16) katalog zgadza się z kartami z pakietu redakcyjnego', () => {
+  const k = JSON.parse(readFileSync(new URL('../docs/chronoverse/karty.json', import.meta.url), 'utf8')); for (const s of k.sources) assert.equal(ZRODLA[s.id][1], s.url, s.id);
+  for (const c of k.cards) { const e = SCENY.find(x => x.K === c.id); assert.ok(e, c.id); assert.equal(e.zd, c.copy, c.id); for (const z of c.sources) assert.ok(e.zr.includes(z), c.id + ' ' + z); if (c.status === 'przekrój') assert.equal(e.t, undefined, c.id); if (['fikcja', 'hipoteza', 'scenariusz', 'model'].includes(c.status)) assert.equal(e.podst, c.status, c.id); }
+});

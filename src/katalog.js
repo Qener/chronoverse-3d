@@ -54,7 +54,7 @@ export const SCENY = [
   etapy: [{ doS: 10, zd: 'Protony i neutrony są jeszcze osobno. Jest zbyt gorąco, aby jądra przetrwały.' }, { doS: 1500, zd: 'Z protonów i neutronów powstawały lekkie jądra, między innymi jądra helu.' }, { doS: Infinity, zd: 'Przestrzeń ostygła i rozrzedziła się. Lekkie jądra już prawie nie powstają.' }],
   co: 'Złote kulki to protony, niebieskie to neutrony. Grupa po dwa z każdego rodzaju to jądro helu.',
   jak: 'Neutrony pomagają utrzymać jądro, bo przyciągają sąsiadów, a nie odpychają się elektrycznie. Prawie wszystkie wolne neutrony trafiły do helu. Nadmiar protonów pozostał jako jądra wodoru.',
-  skad: 'Skład najstarszego gazu w kosmosie pasuje do obliczeń dla pierwszych minut. Hel to dziś mniej więcej jedna czwarta masy zwykłej materii.',
+  skad: 'Skład najstarszego gazu w kosmosie pasuje do obliczeń dla pierwszych minut.',
   zaaw: 'Najpierw proton i neutron tworzą deuter, potem powstaje hel-4 oraz ślady innych lekkich jąder. Postęp łączenia na ekranie jest poglądowy i zależy od położenia na osi.',
   zr: ['S1', 'S2'], wiz: 'Wizualizacja poglądowa', S: 'postep', akcja: { typ: 'czas', n: 'Przewiń pierwsze minuty' }, leg: [['#f2b45c', 'proton'], ['#4f8df0', 'neutron']], pkt: [['Jądro helu', [0, 0, 0], 'Dwa protony i dwa neutrony. Bez neutronów dwa protony nie utrzymałyby się razem.', null, .6]] },
 // ---------------- światło i gwiazdy ----------------

@@ -25,8 +25,8 @@ export function rysujProporcje(cv, w, z) { // z: 0 = widać jądro, 1 = widać c
     else { c.arc(X, Y, r, 0, 7); c.fillStyle = '#16294a'; c.fill(); c.stroke(); }
     c.fillStyle = '#f1f5f9';
   } else { c.beginPath(); c.arc(X, Y, 2.5, 0, 7); c.fill(); }
-  if (r < H * .3) c.fillText('PROTON', X, Y - Math.max(r, 4) - 9);
-  if (D * s / 2 < H * .62) { const a = -.9, q = D * s / 2; c.beginPath(); c.arc(X + Math.cos(a) * q, Y + Math.sin(a) * q, 3, 0, 7); c.fill(); c.textAlign = 'left'; c.fillText('ELECTRON', X + Math.cos(a) * q + 9, Y + Math.sin(a) * q + 2); }
+  if (r < H * .3) c.fillText('jądro', X, Y - Math.max(r, 4) - 9);
+  if (D * s / 2 < H * .62) { const a = -.9, q = D * s / 2; c.beginPath(); c.arc(X + Math.cos(a) * q, Y + Math.sin(a) * q, 3, 0, 7); c.fill(); c.textAlign = 'left'; c.fillText('granica chmury', X + Math.cos(a) * q + 9, Y + Math.sin(a) * q + 2); }
   if (w.n === 'Głowa ministra' && kadr > 9000) { c.textAlign = 'right'; c.font = '13px Inter,system-ui,sans-serif'; for (const [n, lo, la] of MIASTA) { const q = km(lo, la), x = X + q[0] * s, y = Y + q[1] * s; c.fillStyle = '#fbbf24'; c.beginPath(); c.arc(x, y, 2.5, 0, 7); c.fill(); if (n !== 'Sopot' || kadr < 2.4e4) c.fillText(n, x - 8, y + 5); } }
   c.textAlign = 'left'; c.fillStyle = '#9fb0c6'; c.font = '13px Inter,system-ui,sans-serif'; c.fillText('wysokość kadru: ' + opiszMetry(kadr), 12, H - 12);
 }

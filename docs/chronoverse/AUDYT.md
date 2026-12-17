@@ -66,7 +66,7 @@ Położenie `u` jest jedyną liczbą, z której powstają czas, scena, tytuł, n
 - Parametr: czas sceny na osi
 - Karta: K5. Źródła: S1, S2
 - Ryzyko: 0,8 s opisywane jak powstawanie helu
-- Decyzja: Trzy etapy zależne od osi, udział masy helu około 1/4
+- Decyzja: Trzy etapy zależne od osi i bez liczbowego udziału helu
 - Test: katalog (16), granice (10), rysowanie w przeglądarce
 
 ## Neutralny wodór
