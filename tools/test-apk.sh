@@ -3,7 +3,7 @@
 set -euo pipefail
 APK=$1; PAK=${PAKIET:-pl.karlbyte.chronoverse}; OBR="system-images;android-35;google_apis;x86_64"; mkdir -p build/test
 export ANDROID_AVD_HOME="$PWD/build/avd"; mkdir -p "$ANDROID_AVD_HOME"   # inaczej emulator szuka profilu w innym folderze niż avdmanager
-trap 'k=$?; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
+trap 'k=$?; timeout 30 adb logcat -d -s CHRONO:I > build/test/konsola.txt 2>/dev/null; timeout 30 adb logcat -d -b crash > build/test/awarie.txt 2>/dev/null; timeout 30 adb logcat -d -t 1500 "*:W" > build/test/dziennik.txt 2>/dev/null; { date; free -m; timeout 10 adb devices; } > build/test/maszyna.txt 2>&1; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
 MGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/ | sort -V | tail -n 1)
 set +o pipefail; yes 2>/dev/null | "$MGR/sdkmanager" --licenses > /dev/null || true; "$MGR/sdkmanager" emulator platform-tools "$OBR" > /dev/null; set -o pipefail
 echo no | "$MGR/avdmanager" create avd -n test -k "$OBR" -d pixel_6 --force > /dev/null
@@ -18,7 +18,8 @@ for i in $(seq 60); do adb logcat -d -s CHRONO:I | grep -q "CHRONO gotowe" && br
 sleep 4; adb exec-out screencap -p > build/test/start.png
 R=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1); W=${R%x*}; H=${R#*x}
 adb logcat -d -s CHRONO:I | tee build/test/konsola.txt
-z() { adb exec-out screencap -p > build/test/$1.png; }
+# zrzut z kilkoma próbami: programowa grafika emulatora bywa zajęta dłużej niż sekundę
+z() { for _ in 1 2 3 4; do timeout 60 adb exec-out screencap -p > build/test/$1.png || true; [ "$(stat -c %s build/test/$1.png)" -gt 20000 ] && { echo "zrzut $1"; return 0; }; echo "ponawiam zrzut $1"; kill -0 $EMU || { echo "::error::Emulator się zamknął przy $1"; return 1; }; sleep 6; done; echo "::error::Brak zrzutu $1"; return 1; }
 adb shell input tap $((W / 2)) $((H * 79 / 100)); sleep 14; z podroz                                   # „Rozpocznij podróż”
 adb shell input swipe $((W * 30 / 100)) $((H * 35 / 100)) $((W * 75 / 100)) $((H * 40 / 100)) 400; sleep 2; z obrot
 adb shell input keyevent KEYCODE_BACK; sleep 3; z powrot_start                                        # Wstecz wraca na ekran startowy
