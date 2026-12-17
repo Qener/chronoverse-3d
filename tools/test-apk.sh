@@ -2,13 +2,16 @@
 # Uruchamia APK na emulatorze i sprawdza, czy aplikacja startuje i rysuje scenę 3D.
 set -euo pipefail
 APK=$1; OBR="system-images;android-35;google_apis;x86_64"; mkdir -p build/test
+export ANDROID_AVD_HOME="$PWD/build/avd"; mkdir -p "$ANDROID_AVD_HOME"   # inaczej emulator szuka profilu w innym folderze niż avdmanager
+trap 'k=$?; if [ $k != 0 ]; then echo "::error::Test na emulatorze: kod $k. $(tail -c 1500 build/test/emulator.txt 2>/dev/null | tr "\n" " ")"; fi' EXIT
 MGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/ | sort -V | tail -n 1)
 set +o pipefail; yes 2>/dev/null | "$MGR/sdkmanager" --licenses > /dev/null || true; "$MGR/sdkmanager" emulator platform-tools "$OBR" > /dev/null; set -o pipefail
 echo no | "$MGR/avdmanager" create avd -n test -k "$OBR" -d pixel_6 --force > /dev/null
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > build/test/emulator.txt 2>&1 &
-timeout 300 adb wait-for-device
-timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+EMU=$!
+sleep 8; kill -0 $EMU; timeout 200 adb wait-for-device
+export EMU; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 $EMU || exit 1; sleep 2; done'
 adb shell settings put global window_animation_scale 0; adb install -r "$APK"; adb logcat -c
 adb shell am start -W -n pl.karlbyte.chronoverse/.MainActivity
 for i in $(seq 60); do adb logcat -d -s CHRONO:I | grep -q "CHRONO gotowe" && break; sleep 2; done
